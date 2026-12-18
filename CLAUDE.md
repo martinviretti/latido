@@ -1,7 +1,7 @@
 # Latido — reglas del proyecto
 
 ## Cada cambio se publica
-- Repo privado: https://github.com/martinviretti/latido (rama `main`).
+- Repo **público** (desde 18/12/2026, lo ven reclutadores): https://github.com/martinviretti/latido (rama `main`). Historial viejo en la rama local `respaldo-historial`, no pushearla.
 - Martín autorizó commitear y **pushear a `main` cada mejora** sin volver a preguntar. `push --force`, `reset --hard` y borrar historia siguen requiriendo preguntar.
 - En cada cambio a la app, actualizá también:
   - `DOCUMENTACION.md`

@@ -1,0 +1,26 @@
+# --- datos personales: nunca se suben
+config.json
+datos/
+enfoque/
+historial/
+latido.log
+*.tmp
+
+# --- pesados o generados en la PC
+modelos/
+sonidos/
+icono.v3
+__pycache__/
+*.pyc
+
+# --- generados por las herramientas
+herramientas/recorrido/capturas/
+herramientas/recorrido/latido_eval.log
+herramientas/recorrido/pantallas.json
+
+# --- borradores de archify (ya no se usan para docs/)
+.archify/
+docs/*.finalize*.json
+docs/*.delivery.json
+pruebas/capturas/
+herramientas/diseno/node_modules/

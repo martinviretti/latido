@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latido: resumen de diseño</title>
+<!-- Generado por herramientas/diseno/gen_diseno.mjs a partir de docs/resumen_diseno.md (commit {{COMMIT}}). No editar a mano. -->
+<style>
+  :root {
+    --fondo: #fbfaf8; --panel: #ffffff; --txt: #1f2328; --txt2: #59636e; --borde: #d8dee4;
+    --acento: #d97757; --acento2: #b85c3d; --suave: #f3efe9; --cod: #f2f0ec; --sombra: 0 1px 3px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo: #16171a; --panel: #1e1f23; --txt: #e6e6e6; --txt2: #a0a4ab; --borde: #34363c;
+            --acento: #e08a6c; --acento2: #f0a488; --suave: #25262b; --cod: #2a2b30; --sombra: none; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--fondo); color: var(--txt);
+         font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .marco { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; }
+  nav { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 28px 12px 28px 20px;
+        border-right: 1px solid var(--borde); font-size: 14px; }
+  nav .marca { font-weight: 700; font-size: 17px; margin-bottom: 14px; color: var(--acento); }
+  nav a { display: block; color: var(--txt2); text-decoration: none; padding: 3px 8px; border-radius: 6px; }
+  nav a.n1 { color: var(--txt); font-weight: 600; margin-top: 12px; }
+  nav a.n2 { padding-left: 16px; }
+  nav a:hover, nav a.aqui { background: var(--suave); color: var(--txt); }
+  nav a.aqui { box-shadow: inset 3px 0 0 var(--acento); }
+  main { padding: 28px 44px 80px; max-width: 980px; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 48px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--borde); }
+  main > h1:first-child { margin-top: 0; font-size: 34px; border: 0; }
+  h2 { font-size: 22px; margin: 40px 0 10px; }
+  h3 { font-size: 18px; margin: 28px 0 8px; }
+  p, ul { margin: 0 0 14px; }
+  li { margin: 3px 0; }
+  hr { border: 0; border-top: 1px solid var(--borde); margin: 40px 0; }
+  a { color: var(--acento2); }
+  blockquote { margin: 0 0 16px; padding: 8px 16px; border-left: 4px solid var(--acento); background: var(--suave);
+               border-radius: 0 8px 8px 0; color: var(--txt2); }
+  blockquote p { margin: 0; }
+  code { font: 13.5px/1.4 Consolas, "Cascadia Mono", monospace; background: var(--cod); padding: 1px 5px; border-radius: 4px; }
+  a.cod { text-decoration: none; }
+  a.cod code { border-bottom: 1px dashed var(--acento); }
+  a.cod:hover code { background: var(--suave); color: var(--acento2); }
+  .tabla { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); box-shadow: var(--sombra); }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--borde); }
+  tr:last-child td { border-bottom: 0; }
+  th { background: var(--suave); font-weight: 600; white-space: nowrap; }
+  /* diagramas */
+  figure.diag { margin: 8px 0 24px; border: 1px solid var(--borde); border-radius: 12px; background: #fff; box-shadow: var(--sombra); overflow: hidden; }
+  figure.diag:focus { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .lienzo { overflow-x: auto; padding: 18px; text-align: center; }
+  .lienzo svg { max-width: 100%; height: auto; }
+  pre.mermaid { margin: 0; color: transparent; min-height: 120px; }
+  .pasos { border-top: 1px solid #e6e2dc; background: #faf8f5; padding: 10px 14px; color: #1f2328;
+           display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .pasos button { font: inherit; font-size: 14px; border: 1px solid #d0c8bd; background: #fff; color: #1f2328;
+                  border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+  .pasos button:hover:not(:disabled) { border-color: var(--acento); color: #b85c3d; }
+  .pasos button:disabled { opacity: .4; cursor: default; }
+  .pasos button.recorrer { background: #d97757; border-color: #d97757; color: #fff; font-weight: 600; }
+  .pasos .nav { display: inline-flex; gap: 6px; }
+  .pasos .nav[hidden], .pasos .leyenda[hidden] { display: none; }
+  .pasos .leyenda { flex: 1 1 100%; margin: 0; font-size: 15px; }
+  .pasos .leyenda b { color: #b85c3d; margin-right: 6px; }
+  /* resaltado de un paso */
+  .enfoque svg g.node, .enfoque svg .flowchart-link, .enfoque svg .edgeLabel, .enfoque svg .transition,
+  .enfoque svg .messageText, .enfoque svg .messageLine0, .enfoque svg .messageLine1, .enfoque svg .sequenceNumber,
+  .enfoque svg .note, .enfoque svg .noteText, .enfoque svg .loopLine, .enfoque svg .loopText, .enfoque svg .labelBox, .enfoque svg .labelText,
+  .enfoque svg marker path { opacity: .15; transition: opacity .35s ease; }
+  .enfoque svg .visto { opacity: .45 !important; }
+  .enfoque svg .on { opacity: 1 !important; }
+  .enfoque svg g.node.on rect, .enfoque svg g.node.on polygon, .enfoque svg g.node.on circle, .enfoque svg g.node.on path {
+    stroke: #d97757 !important; stroke-width: 2.5px !important; }
+  .enfoque svg .flowchart-link.on, .enfoque svg .messageLine0.on, .enfoque svg .messageLine1.on { stroke: #d97757 !important; stroke-width: 2.5px !important; }
+  .pie { margin-top: 56px; font-size: 13px; color: var(--txt2); }
+  @media (max-width: 860px) {
+    .marco { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--borde); }
+    main { padding: 20px 18px 60px; }
+  }
+  @media print { nav, .pasos { display: none; } .marco { display: block; } }
+</style>
+</head>
+<body>
+<div class="marco">
+<nav aria-label="Índice">
+<div class="marca">Latido · diseño</div>
+{{TOC}}
+</nav>
+<main>
+{{CUERPO}}
+<p class="pie">Generado el {{FECHA}} desde <code>docs/resumen_diseno.md</code> (commit {{COMMIT}}) con <code>herramientas/diseno/gen_diseno.mjs</code>. Los diagramas se dibujan en tu navegador con Mermaid, sin internet.</p>
+</main>
+</div>
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(async () => {
+  mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict",
+                       fontFamily: '"Segoe UI", system-ui, sans-serif', flowchart: { htmlLabels: true } });
+  await mermaid.run({ querySelector: "pre.mermaid" });
+  document.querySelectorAll("figure.diag").forEach(prepararPasos);
+})();
+
+// Para cada tipo de diagrama: qué elementos del SVG corresponden a un id de paso.
+function elementos(fig, ids) {
+  const svg = fig.querySelector("svg"), tipo = fig.dataset.tipo, out = new Set();
+  if (tipo === "sequenceDiagram") {
+    const textos = [...svg.querySelectorAll(".messageText")];
+    const lineas = [...svg.querySelectorAll(".messageLine0, .messageLine1")];
+    const nums = [...svg.querySelectorAll(".sequenceNumber")];
+    for (const id of ids) {
+      const m = id.match(/^#(\d+)(?:-(\d+))?$/);
+      if (!m) continue;
+      for (let i = +m[1]; i <= +(m[2] || m[1]); i++) {
+        [textos[i - 1], lineas[i - 1], nums[i - 1]].forEach((e) => e && out.add(e));
+      }
+    }
+    return out;
+  }
+  const nodos = new Map();
+  svg.querySelectorAll("g.node").forEach((g) => {
+    const m = g.id.match(/-(?:flowchart|state)-(.+?)-\d+$/);
+    if (m) nodos.set(m[1], g);
+  });
+  ids.forEach((id) => nodos.get(id) && out.add(nodos.get(id)));
+  if (tipo === "flowchart") { // flechas entre dos nodos del paso
+    svg.querySelectorAll(".flowchart-link").forEach((p) => {
+      const m = (p.dataset.id || p.id).match(/L[_-](.+?)[_-](.+?)[_-]\d+$/);
+      if (m && ids.includes(m[1]) && ids.includes(m[2])) {
+        out.add(p);
+        svg.querySelectorAll(`.edgeLabel [data-id="${p.dataset.id || ""}"]`).forEach((l) => out.add(l.closest(".edgeLabel")));
+      }
+    });
+  }
+  return out;
+}
+
+function prepararPasos(fig) {
+  const datos = fig.querySelector(".datos-pasos");
+  if (!datos) return;
+  const pasos = JSON.parse(datos.textContent);
+  const ui = fig.querySelector(".pasos"), nav = ui.querySelector(".nav"), ley = ui.querySelector(".leyenda");
+  const bRec = ui.querySelector(".recorrer"), bAnt = ui.querySelector(".ant"), bSig = ui.querySelector(".sig");
+  const conjuntos = pasos.map((p) => elementos(fig, p.ids));
+  let actual = -1;
+  function mostrar(i) {
+    actual = i;
+    fig.querySelectorAll("svg .on, svg .visto").forEach((e) => e.classList.remove("on", "visto"));
+    if (i < 0) {
+      fig.classList.remove("enfoque"); nav.hidden = true; ley.hidden = true; bRec.hidden = false; return;
+    }
+    fig.classList.add("enfoque"); nav.hidden = false; ley.hidden = false; bRec.hidden = true;
+    for (let j = 0; j < i; j++) conjuntos[j].forEach((e) => e.classList.add("visto"));
+    conjuntos[i].forEach((e) => { e.classList.remove("visto"); e.classList.add("on"); });
+    ley.innerHTML = `<b>Paso ${i + 1} de ${pasos.length}</b>`;
+    ley.append(document.createTextNode(pasos[i].txt));
+    bAnt.disabled = i === 0; bSig.disabled = i === pasos.length - 1;
+  }
+  bRec.addEventListener("click", () => { mostrar(0); fig.focus({ preventScroll: true }); });
+  bAnt.addEventListener("click", () => mostrar(Math.max(0, actual - 1)));
+  bSig.addEventListener("click", () => mostrar(Math.min(pasos.length - 1, actual + 1)));
+  ui.querySelector(".todo").addEventListener("click", () => mostrar(-1));
+  fig.addEventListener("keydown", (e) => {
+    if (actual < 0) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); bSig.click(); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); bAnt.click(); }
+    if (e.key === "Escape") mostrar(-1);
+  });
+}
+
+// índice: marca la sección que estás leyendo
+const enlaces = [...document.querySelectorAll("nav a")];
+const obs = new IntersectionObserver((ents) => {
+  ents.forEach((e) => {
+    if (e.isIntersecting) enlaces.forEach((a) => a.classList.toggle("aqui", a.getAttribute("href") === "#" + e.target.id));
+  });
+}, { rootMargin: "0px 0px -75% 0px" });
+document.querySelectorAll("main h1[id], main h2[id]").forEach((h) => obs.observe(h));
+</script>
+</body>
+</html>

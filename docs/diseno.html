@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latido: resumen de diseño</title>
+<!-- Generado por herramientas/diseno/gen_diseno.mjs a partir de docs/resumen_diseno.md (commit ba7b57d). No editar a mano. -->
+<style>
+  :root {
+    --fondo: #fbfaf8; --panel: #ffffff; --txt: #1f2328; --txt2: #59636e; --borde: #d8dee4;
+    --acento: #d97757; --acento2: #b85c3d; --suave: #f3efe9; --cod: #f2f0ec; --sombra: 0 1px 3px rgba(0,0,0,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo: #16171a; --panel: #1e1f23; --txt: #e6e6e6; --txt2: #a0a4ab; --borde: #34363c;
+            --acento: #e08a6c; --acento2: #f0a488; --suave: #25262b; --cod: #2a2b30; --sombra: none; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--fondo); color: var(--txt);
+         font: 16px/1.6 "Segoe UI", system-ui, -apple-system, sans-serif; }
+  .marco { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; }
+  nav { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 28px 12px 28px 20px;
+        border-right: 1px solid var(--borde); font-size: 14px; }
+  nav .marca { font-weight: 700; font-size: 17px; margin-bottom: 14px; color: var(--acento); }
+  nav a { display: block; color: var(--txt2); text-decoration: none; padding: 3px 8px; border-radius: 6px; }
+  nav a.n1 { color: var(--txt); font-weight: 600; margin-top: 12px; }
+  nav a.n2 { padding-left: 16px; }
+  nav a:hover, nav a.aqui { background: var(--suave); color: var(--txt); }
+  nav a.aqui { box-shadow: inset 3px 0 0 var(--acento); }
+  main { padding: 28px 44px 80px; max-width: 980px; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 48px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--borde); }
+  main > h1:first-child { margin-top: 0; font-size: 34px; border: 0; }
+  h2 { font-size: 22px; margin: 40px 0 10px; }
+  h3 { font-size: 18px; margin: 28px 0 8px; }
+  p, ul { margin: 0 0 14px; }
+  li { margin: 3px 0; }
+  hr { border: 0; border-top: 1px solid var(--borde); margin: 40px 0; }
+  a { color: var(--acento2); }
+  blockquote { margin: 0 0 16px; padding: 8px 16px; border-left: 4px solid var(--acento); background: var(--suave);
+               border-radius: 0 8px 8px 0; color: var(--txt2); }
+  blockquote p { margin: 0; }
+  code { font: 13.5px/1.4 Consolas, "Cascadia Mono", monospace; background: var(--cod); padding: 1px 5px; border-radius: 4px; }
+  a.cod { text-decoration: none; }
+  a.cod code { border-bottom: 1px dashed var(--acento); }
+  a.cod:hover code { background: var(--suave); color: var(--acento2); }
+  .tabla { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--borde); border-radius: 10px; background: var(--panel); box-shadow: var(--sombra); }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--borde); }
+  tr:last-child td { border-bottom: 0; }
+  th { background: var(--suave); font-weight: 600; white-space: nowrap; }
+  /* diagramas */
+  figure.diag { margin: 8px 0 24px; border: 1px solid var(--borde); border-radius: 12px; background: #fff; box-shadow: var(--sombra); overflow: hidden; }
+  figure.diag:focus { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .lienzo { overflow-x: auto; padding: 18px; text-align: center; }
+  .lienzo svg { max-width: 100%; height: auto; }
+  pre.mermaid { margin: 0; color: transparent; min-height: 120px; }
+  .pasos { border-top: 1px solid #e6e2dc; background: #faf8f5; padding: 10px 14px; color: #1f2328;
+           display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .pasos button { font: inherit; font-size: 14px; border: 1px solid #d0c8bd; background: #fff; color: #1f2328;
+                  border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+  .pasos button:hover:not(:disabled) { border-color: var(--acento); color: #b85c3d; }
+  .pasos button:disabled { opacity: .4; cursor: default; }
+  .pasos button.recorrer { background: #d97757; border-color: #d97757; color: #fff; font-weight: 600; }
+  .pasos .nav { display: inline-flex; gap: 6px; }
+  .pasos .nav[hidden], .pasos .leyenda[hidden] { display: none; }
+  .pasos .leyenda { flex: 1 1 100%; margin: 0; font-size: 15px; }
+  .pasos .leyenda b { color: #b85c3d; margin-right: 6px; }
+  /* resaltado de un paso */
+  .enfoque svg g.node, .enfoque svg .flowchart-link, .enfoque svg .edgeLabel, .enfoque svg .transition,
+  .enfoque svg .messageText, .enfoque svg .messageLine0, .enfoque svg .messageLine1, .enfoque svg .sequenceNumber,
+  .enfoque svg .note, .enfoque svg .noteText, .enfoque svg .loopLine, .enfoque svg .loopText, .enfoque svg .labelBox, .enfoque svg .labelText,
+  .enfoque svg marker path { opacity: .15; transition: opacity .35s ease; }
+  .enfoque svg .visto { opacity: .45 !important; }
+  .enfoque svg .on { opacity: 1 !important; }
+  .enfoque svg g.node.on rect, .enfoque svg g.node.on polygon, .enfoque svg g.node.on circle, .enfoque svg g.node.on path {
+    stroke: #d97757 !important; stroke-width: 2.5px !important; }
+  .enfoque svg .flowchart-link.on, .enfoque svg .messageLine0.on, .enfoque svg .messageLine1.on { stroke: #d97757 !important; stroke-width: 2.5px !important; }
+  .pie { margin-top: 56px; font-size: 13px; color: var(--txt2); }
+  @media (max-width: 860px) {
+    .marco { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--borde); }
+    main { padding: 20px 18px 60px; }
+  }
+  @media print { nav, .pasos { display: none; } .marco { display: block; } }
+</style>
+</head>
+<body>
+<div class="marco">
+<nav aria-label="Índice">
+<div class="marca">Latido · diseño</div>
+<a class="n1" href="#latido-resumen-de-diseno">Latido: resumen de diseño</a>
+<a class="n1" href="#parte-1-diseno-funcional">Parte 1: diseño funcional</a>
+<a class="n2" href="#1-1-que-es-en-una-frase">1.1 Qué es, en una frase</a>
+<a class="n2" href="#1-2-las-piezas-que-ve-la-persona">1.2 Las piezas que ve la persona</a>
+<a class="n2" href="#1-3-un-dia-con-latido">1.3 Un día con Latido</a>
+<a class="n2" href="#1-4-ciclo-de-vida-de-una-tarea">1.4 Ciclo de vida de una tarea</a>
+<a class="n2" href="#1-5-hablarle-que-entiende">1.5 Hablarle: qué entiende</a>
+<a class="n2" href="#1-6-como-decide-si-estas-usando-un-programa">1.6 Cómo decide si estás usando un programa</a>
+<a class="n2" href="#1-7-que-mira-y-que-no">1.7 Qué mira y qué no</a>
+<a class="n1" href="#parte-2-diseno-tecnico">Parte 2: diseño técnico</a>
+<a class="n2" href="#2-1-mapa-de-modulos">2.1 Mapa de módulos</a>
+<a class="n2" href="#2-2-modulos">2.2 Módulos</a>
+<a class="n2" href="#2-3-ciclos-que-corren-en-control">2.3 Ciclos que corren en Control</a>
+<a class="n2" href="#2-4-flujo-hablarle-a-latido">2.4 Flujo: hablarle a Latido</a>
+<a class="n2" href="#2-5-flujo-planificar-con-cualquier-ia">2.5 Flujo: planificar con cualquier IA</a>
+<a class="n2" href="#2-6-flujo-navegador-por-tipo-de-sitio">2.6 Flujo: navegador por tipo de sitio</a>
+<a class="n2" href="#2-7-datos-en-disco">2.7 Datos en disco</a>
+<a class="n2" href="#2-8-dependencias">2.8 Dependencias</a>
+<a class="n2" href="#2-9-herramientas-y-pruebas">2.9 Herramientas y pruebas</a>
+<a class="n1" href="#diferencias-entre-codigo-y-documentacion">Diferencias entre código y documentación</a>
+</nav>
+<main>
+<h1 id="latido-resumen-de-diseno">Latido: resumen de diseño</h1>
+<p>Foto de lo que tiene Latido hoy, en dos partes: <strong>qué hace y cómo se usa</strong> (diseño funcional) y <strong>cómo está construido</strong> (diseño técnico). Sale del código, de <a href="https://github.com/martinviretti/latido/blob/ba7b57d/DOCUMENTACION.md" target="_blank" rel="noopener"><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/DOCUMENTACION.md" target="_blank" rel="noopener" title="Ver en el código"><code>DOCUMENTACION.md</code></a></a> y del <a href="https://github.com/martinviretti/latido/blob/ba7b57d/README.md" target="_blank" rel="noopener"><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/README.md" target="_blank" rel="noopener" title="Ver en el código"><code>README.md</code></a></a>. Las diferencias entre ellos están al final. Esta página es la versión para recorrer de <a href="resumen_diseno.md"><code>resumen_diseno.md</code></a>: los diagramas con pasos tienen el botón <strong>Recorrer paso a paso</strong>, y los nombres de código llevan a su línea en GitHub.</p>
+<blockquote>
+<p>Estado: diciembre 2026, commit <code>e25db1f</code>. Windows 10/11, Python + PySide6.</p>
+</blockquote>
+<hr>
+<h1 id="parte-1-diseno-funcional">Parte 1: diseño funcional</h1>
+<h2 id="1-1-que-es-en-una-frase">1.1 Qué es, en una frase</h2>
+<p>Una columna chiquita al costado de la pantalla. Cada círculo es una tarea con su reloj, le hablás para manejarla y el personaje te muestra cómo viene tu enfoque. Todo corre en tu PC.</p>
+<figure class="diag" data-tipo="mindmap" tabindex="-1"><div class="lienzo"><pre class="mermaid">mindmap
+  root((Latido))
+    Tareas con reloj
+      Círculo por tarea
+      Estimado y lo que queda
+      Avisos con botones
+      Una tarea a la vez
+    Voz local
+      Ctrl+J mantener y hablar
+      Crear, empezar, pausar, terminar
+      Qué tengo, resumen
+    Planificar el día
+      Contás el día
+      La IA arma el plan
+      Plan local de respaldo
+    Detector de enfoque
+      Saltos entre programas
+      En qué se fue tu día
+      Reuniones, video, programa trabajando
+      Lo normal para vos
+    Panel
+      Hoy, Enfoque, Semana
+      Historial, Ajustes, Privacidad
+    Privacidad
+      Nunca contenido ni títulos
+      Todo queda en tu PC</pre></div></figure>
+
+<h2 id="1-2-las-piezas-que-ve-la-persona">1.2 Las piezas que ve la persona</h2>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Pieza</th>
+<th>Cómo se abre</th>
+<th>Para qué</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Columna</strong></td>
+<td>Siempre visible, abajo a la derecha</td>
+<td>Ver tus tareas y su tiempo de un vistazo</td>
+</tr>
+<tr>
+<td><strong>Rótulos</strong></td>
+<td>Pasar el mouse por la columna</td>
+<td>Nombres, estado y botones ▶ ❚❚ ✓</td>
+</tr>
+<tr>
+<td><strong>Personaje</strong> (Clawd o corazón)</td>
+<td>Abajo de la columna</td>
+<td>Su color es tu enfoque; click derecho abre el menú</td>
+</tr>
+<tr>
+<td><strong>Tarjeta de tarea</strong></td>
+<td>Click en un círculo</td>
+<td>Editar título, descripción, estimado, avance; ver en qué programas se fue su tiempo</td>
+</tr>
+<tr>
+<td><strong>Planificar el día</strong></td>
+<td><code>Ctrl+Alt+P</code> o menú</td>
+<td>Contar el día y recibir un plan con horarios</td>
+</tr>
+<tr>
+<td><strong>Avisos</strong></td>
+<td>Solos, junto a la columna</td>
+<td>Tiempo cumplido, hora de una tarea, &quot;¿lo estabas mirando?&quot;, &quot;¿seguís con…?&quot;</td>
+</tr>
+<tr>
+<td><strong>Panel</strong></td>
+<td>Menú → Abrir Latido</td>
+<td>Hoy, Enfoque, Semana, Historial, Ajustes, Privacidad</td>
+</tr>
+<tr>
+<td><strong>Línea de tiempo</strong></td>
+<td>Botón en Hoy, o decir &quot;resumen&quot;</td>
+<td>El día tarea por tarea: estimado contra real y el programa más usado</td>
+</tr>
+<tr>
+<td><strong>Extensión del navegador</strong> (opcional)</td>
+<td>Se carga en Edge o Chrome</td>
+<td>Partir el navegador en Trabajo, IA, Video…</td>
+</tr>
+</tbody></table>
+</div><h2 id="1-3-un-dia-con-latido">1.3 Un día con Latido</h2>
+<figure class="diag" data-tipo="flowchart" tabindex="-1"><div class="lienzo"><pre class="mermaid">flowchart TD
+    A["Arranca Windows&lt;br/&gt;Latido se abre solo"] --&gt; B{"¿Tenés plan?"}
+    B -- "No" --&gt; C["Ctrl+Alt+P&lt;br/&gt;contás el día"]
+    C --&gt; D["La IA propone tareas con hora&lt;br/&gt;(o el plan local)"]
+    D --&gt; E["Corregís y cargás"]
+    B -- "Sí" --&gt; F
+    E --&gt; F["Columna con las tareas"]
+    F --&gt; G["Ctrl+J: empezar el informe"]
+    G --&gt; H["Corre el reloj&lt;br/&gt;se pausan las demás"]
+    H --&gt; I{"Aviso"}
+    I -- "Tiempo cumplido" --&gt; J["✓ Terminar / +10 / +30 min"]
+    I -- "Es su hora" --&gt; K["▶ Empezar / En 15 min"]
+    J --&gt; F
+    K --&gt; F
+    F --&gt; L["Fin del día: panel Hoy&lt;br/&gt;en qué se fue tu día"]
+    L --&gt; M["Cada lunes: informe semanal&lt;br/&gt;y una meta chica"]</pre></div><div class="pasos"><button class="recorrer">▶ Recorrer paso a paso</button>
+<span class="nav" hidden><button class="ant" aria-label="Paso anterior">◀ Anterior</button><button class="sig" aria-label="Paso siguiente">Siguiente ▶</button><button class="todo">Ver todo</button></span>
+<p class="leyenda" hidden aria-live="polite"></p></div>
+<script type="application/json" class="datos-pasos">[{"ids":["A"],"txt":"Prendés la PC y Latido se abre solo, con lo que quedó pendiente de ayer."},{"ids":["B","C","D","E"],"txt":"Si no tenés plan, con Ctrl+Alt+P contás el día. La IA propone tareas con hora (o el plan local, si no responde) y las corregís antes de cargarlas."},{"ids":["F"],"txt":"Las tareas quedan en la columna, cada una con su círculo."},{"ids":["G","H"],"txt":"Le decís \"empezar el informe\": corre su reloj y se pausan las demás."},{"ids":["I","J","K"],"txt":"Cuando se cumple el tiempo o llega la hora de otra tarea, un aviso con botones lo resuelve en un click."},{"ids":["L","M"],"txt":"Al final del día, el panel Hoy muestra en qué se fue tu día. Cada lunes llega el informe semanal con una meta chica."}]</script></figure>
+
+<h2 id="1-4-ciclo-de-vida-de-una-tarea">1.4 Ciclo de vida de una tarea</h2>
+<figure class="diag" data-tipo="stateDiagram-v2" tabindex="-1"><div class="lienzo"><pre class="mermaid">stateDiagram-v2
+    [*] --&gt; Planificada: crear (voz, Nueva o plan)
+    Planificada --&gt; EnCurso: ▶ Empezar
+    EnCurso --&gt; EnPausa: ❚❚ Pausar / empezar otra
+    EnPausa --&gt; EnCurso: ▶ Reanudar
+    EnCurso --&gt; Hecha: ✓ Terminar
+    EnPausa --&gt; Hecha: ✓ Terminar
+    Planificada --&gt; Hecha: Anotarla como hecha
+    Hecha --&gt; [*]
+    EnCurso --&gt; EnCurso: se pasó del estimado (rojo, +min)</pre></div><div class="pasos"><button class="recorrer">▶ Recorrer paso a paso</button>
+<span class="nav" hidden><button class="ant" aria-label="Paso anterior">◀ Anterior</button><button class="sig" aria-label="Paso siguiente">Siguiente ▶</button><button class="todo">Ver todo</button></span>
+<p class="leyenda" hidden aria-live="polite"></p></div>
+<script type="application/json" class="datos-pasos">[{"ids":["Planificada"],"txt":"Toda tarea nace planificada: por voz, con + Nueva o desde el plan."},{"ids":["EnCurso"],"txt":"▶ Empezar la pone en curso y arranca su reloj. Si se pasa del estimado, el círculo se pone rojo."},{"ids":["EnPausa"],"txt":"❚❚ Pausar, o empezar otra con \"De a una tarea\", la deja en pausa. ▶ la reanuda."},{"ids":["Hecha"],"txt":"✓ Terminar la cierra, esté en curso o en pausa. Una planificada también se puede anotar como hecha."}]</script></figure>
+
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Cómo se ve el círculo</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Borde punteado, número fijo</td>
+<td>Planificada (el número es lo estimado)</td>
+</tr>
+<tr>
+<td>Anillo que se vacía</td>
+<td>En curso (el número es lo que queda)</td>
+</tr>
+<tr>
+<td>Quieto con ❚❚</td>
+<td>En pausa</td>
+</tr>
+<tr>
+<td>Rojo con <code>+7'</code></td>
+<td>Te pasaste</td>
+</tr>
+<tr>
+<td>Aro ámbar</td>
+<td>Planificada, y ya es su hora</td>
+</tr>
+</tbody></table>
+</div><h2 id="1-5-hablarle-que-entiende">1.5 Hablarle: qué entiende</h2>
+<p>Se mantiene <code>Ctrl+J</code>, se habla y se suelta. La transcripción y la interpretación son locales.</p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Decís</th>
+<th>Acción</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>&quot;revisar mails 20 minutos&quot;</td>
+<td>Crea la tarea y la empieza (si no decís tiempo: 30 min)</td>
+</tr>
+<tr>
+<td>&quot;reunión con Juan a las 16&quot; / &quot;…para después&quot;</td>
+<td>La crea planificada</td>
+</tr>
+<tr>
+<td>&quot;empezar el informe&quot;</td>
+<td>Empieza la más parecida y pausa las demás</td>
+</tr>
+<tr>
+<td>&quot;pausar los mails&quot; / &quot;pausar todo&quot;</td>
+<td>Pausa una o todas</td>
+</tr>
+<tr>
+<td>&quot;terminé el informe&quot;</td>
+<td>La marca hecha (si no existe: crearla o anotarla)</td>
+</tr>
+<tr>
+<td>&quot;qué tengo&quot; / &quot;resumen&quot; / &quot;historial&quot;</td>
+<td>Agenda / línea de tiempo / carpeta del historial</td>
+</tr>
+<tr>
+<td>&quot;planificar el día: …&quot;</td>
+<td>Abre el planificador con lo dicho</td>
+</tr>
+</tbody></table>
+</div><p>Atajos: <code>Ctrl+J</code> hablar · <code>Ctrl+Alt+N</code> nueva tarea con micrófono · <code>Ctrl+Alt+P</code> planificar.</p>
+<h2 id="1-6-como-decide-si-estas-usando-un-programa">1.6 Cómo decide si estás usando un programa</h2>
+<figure class="diag" data-tipo="flowchart" tabindex="-1"><div class="lienzo"><pre class="mermaid">flowchart TD
+    S["Cada segundo:&lt;br/&gt;¿qué programa está adelante?"] --&gt; T{"¿Tocaste teclado o mouse&lt;br/&gt;hace menos de 15 s?"}
+    T -- "Sí" --&gt; U{"¿Mic o cámara en uso&lt;br/&gt;por otro programa?"}
+    U -- "Sí" --&gt; R["Reunión"]
+    U -- "No" --&gt; A["Activo"]
+    T -- "No" --&gt; D{"¿Menos de 2 min&lt;br/&gt;sin tocar nada?"}
+    D -- "Sí" --&gt; Q["En duda"]
+    Q -- "volvés a tocar" --&gt; A
+    D -- "No" --&gt; X{"¿Señales?"}
+    X -- "Pantalla bloqueada&lt;br/&gt;o más de 3 h" --&gt; F["Ausente: no cuenta"]
+    X -- "Mic / cámara" --&gt; R
+    X -- "Sonido, video,&lt;br/&gt;pantalla completa&lt;br/&gt;o CPU del programa" --&gt; M["Mirando"]
+    X -- "Nada" --&gt; F
+    Q -. "pasa a pasivo" .-&gt; M
+    Q -. "te fuiste" .-&gt; F
+    M --&gt; P{"¿Más de 20 min&lt;br/&gt;(90 en reunión)?"}
+    P -- "Sí" --&gt; PR["Pregunta:&lt;br/&gt;¿lo estabas mirando?"]</pre></div><div class="pasos"><button class="recorrer">▶ Recorrer paso a paso</button>
+<span class="nav" hidden><button class="ant" aria-label="Paso anterior">◀ Anterior</button><button class="sig" aria-label="Paso siguiente">Siguiente ▶</button><button class="todo">Ver todo</button></span>
+<p class="leyenda" hidden aria-live="polite"></p></div>
+<script type="application/json" class="datos-pasos">[{"ids":["S","T"],"txt":"Cada segundo mira qué programa está adelante y si tocaste teclado o mouse en los últimos 15 s."},{"ids":["U","R","A"],"txt":"Si tocaste: con mic o cámara en uso por otro programa es Reunión; si no, Activo."},{"ids":["D","Q"],"txt":"Si no tocaste hace menos de 2 min, queda En duda: cuenta solo si volvés a tocar."},{"ids":["X","F","M"],"txt":"Pasados los 2 min, decide por las señales: bloqueo o más de 3 h es Ausente; sonido, video, pantalla completa o CPU es Mirando."},{"ids":["P","PR"],"txt":"Si estás Mirando mucho rato (20 min, 90 en reunión), te pregunta si lo estabas mirando."}]</script></figure>
+
+<ul>
+<li><strong>Saltos:</strong> cambiar de programa y quedarte al menos 2 s. El color del personaje compara tus saltos por minuto de los últimos 10 min con <strong>lo normal para vos</strong>.</li>
+<li><strong>Lo normal para vos:</strong> se calcula con tus primeras 25 h de uso (lunes a viernes). Si no querés esperar, elegís un perfil: 1,2 / 2,0 / 3,5 saltos por minuto.</li>
+<li><strong>Bloque de foco:</strong> 20 min o más sin saltar de programa.</li>
+</ul>
+<h2 id="1-7-que-mira-y-que-no">1.7 Qué mira y qué no</h2>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Mira</th>
+<th>Nunca mira</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Nombre del programa de adelante (<code>excel.exe</code>)</td>
+<td>Contenido de la pantalla</td>
+</tr>
+<tr>
+<td>Mic, cámara y sonido en uso, y por qué programa</td>
+<td>Títulos de ventanas</td>
+</tr>
+<tr>
+<td>Pantalla bloqueada o completa</td>
+<td>Lo que se dice o se ve</td>
+</tr>
+<tr>
+<td>CPU del programa de adelante</td>
+<td>La cámara (no la usa)</td>
+</tr>
+<tr>
+<td>Con extensión: solo el <strong>tipo</strong> de sitio</td>
+<td>Direcciones o páginas</td>
+</tr>
+</tbody></table>
+</div><hr>
+<h1 id="parte-2-diseno-tecnico">Parte 2: diseño técnico</h1>
+<h2 id="2-1-mapa-de-modulos">2.1 Mapa de módulos</h2>
+<figure class="diag" data-tipo="flowchart" tabindex="-1"><div class="lienzo"><pre class="mermaid">flowchart LR
+    subgraph App["Proceso Latido (pythonw)"]
+        L["Latido.pyw&lt;br/&gt;UI y Control"]
+        V["voz.py&lt;br/&gt;Voz + Planificador"]
+        IA["ia.py&lt;br/&gt;proveedores de IA"]
+        E["enfoque.py&lt;br/&gt;detector de enfoque"]
+        P["presencia.py&lt;br/&gt;activo / reunión / mirando / ausente"]
+        N["navegador.py&lt;br/&gt;receptor 127.0.0.1:47615"]
+    end
+    subgraph Motor["Proceso aparte"]
+        VS["voz.py --servidor&lt;br/&gt;Whisper OpenVINO"]
+    end
+    subgraph Nav["Edge / Chrome"]
+        EXT["extension_navegador&lt;br/&gt;background.js"]
+    end
+    subgraph Fuera["Fuera de Latido"]
+        CC["Claude Code CLI&lt;br/&gt;claude -p"]
+        API["API Anthropic /&lt;br/&gt;compatible OpenAI / Ollama"]
+        WIN["Windows: foreground, input,&lt;br/&gt;registro de mic/cam, audio,&lt;br/&gt;medios, credenciales"]
+    end
+    subgraph Disco["Disco (en la PC)"]
+        D1["datos/*.json"]
+        D2["enfoque/*.json"]
+        D3["historial/*.md"]
+        D4["config.json"]
+    end
+    L --&gt; V
+    L --&gt; IA
+    L --&gt; E
+    L --&gt; N
+    E --&gt; P
+    E -. "categoría del sitio" .-&gt; N
+    E -. "al_contar: segundo de uso" .-&gt; L
+    V --&gt; IA
+    V &lt;--&gt;|"pipes: audio y texto JSON"| VS
+    IA --&gt; CC
+    IA --&gt; API
+    IA --&gt; WIN
+    EXT --&gt;|"POST {nav, cat}"| N
+    P --&gt; WIN
+    E --&gt; WIN
+    L --&gt; D1
+    L --&gt; D3
+    L --&gt; D4
+    E --&gt; D2</pre></div><div class="pasos"><button class="recorrer">▶ Recorrer paso a paso</button>
+<span class="nav" hidden><button class="ant" aria-label="Paso anterior">◀ Anterior</button><button class="sig" aria-label="Paso siguiente">Siguiente ▶</button><button class="todo">Ver todo</button></span>
+<p class="leyenda" hidden aria-live="polite"></p></div>
+<script type="application/json" class="datos-pasos">[{"ids":["L","V","IA"],"txt":"Latido.pyw es la interfaz y el Control central. Usa voz.py para hablar y planificar, e ia.py para llamar a la IA."},{"ids":["VS"],"txt":"Whisper corre en otro proceso para que la voz no trabe la interfaz. Se hablan por pipes."},{"ids":["E","P","N","EXT"],"txt":"enfoque.py mide el uso con presencia.py. navegador.py recibe de la extensión solo el tipo de sitio."},{"ids":["CC","API","WIN"],"txt":"Afuera: Claude Code o una API para el plan, y Windows para el programa de adelante, el input y el audio."},{"ids":["D1","D2","D3","D4"],"txt":"Todo se guarda en la PC: tareas, enfoque, historial y ajustes."}]</script></figure>
+
+<h2 id="2-2-modulos">2.2 Módulos</h2>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Archivo</th>
+<th>Líneas</th>
+<th>Qué hace</th>
+<th>Depende de</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw" target="_blank" rel="noopener" title="Ver en el código"><code>Latido.pyw</code></a></td>
+<td>5406</td>
+<td>Toda la UI (columna, rótulos, tarjetas, panel, avisos), el <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw#L4438" target="_blank" rel="noopener" title="Ver en el código"><code>Control</code></a> central, el día (<a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw#L516" target="_blank" rel="noopener" title="Ver en el código"><code>Dia</code></a>), atajos globales, historial <code>.md</code></td>
+<td>PySide6, numpy (sonidos), <code>voz</code>, <code>ia</code>, <code>enfoque</code>, <code>presencia</code>, <code>navegador</code></td>
+</tr>
+<tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/voz.py" target="_blank" rel="noopener" title="Ver en el código"><code>voz.py</code></a></td>
+<td>703</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/voz.py#L43" target="_blank" rel="noopener" title="Ver en el código"><code>Voz</code></a>: graba y manda audio al motor. <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/voz.py#L532" target="_blank" rel="noopener" title="Ver en el código"><code>Planificador</code></a>: arma el pedido, llama a <code>ia</code>, valida el JSON o cae a <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/voz.py#L362" target="_blank" rel="noopener" title="Ver en el código"><code>plan_local</code></a>. Interpreta comandos hablados</td>
+<td>numpy, sounddevice, PySide6 (señales), openvino-genai (solo el motor), <code>ia</code></td>
+</tr>
+<tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/ia.py" target="_blank" rel="noopener" title="Ver en el código"><code>ia.py</code></a></td>
+<td>387</td>
+<td>Proveedores con la misma interfaz <code>generar(sistema, mensaje) -> texto</code>. Elige el <code>claude.exe</code> más nuevo. Guarda las API keys en el Administrador de credenciales</td>
+<td>Solo biblioteca estándar (urllib, subprocess, ctypes)</td>
+</tr>
+<tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/enfoque.py" target="_blank" rel="noopener" title="Ver en el código"><code>enfoque.py</code></a></td>
+<td>946</td>
+<td>Muestrea el programa de adelante cada segundo: saltos, tiempo por programa y tipo, &quot;en duda&quot;, bloques de foco, línea base, informe semanal, metas</td>
+<td>ctypes (user32/kernel32), <code>presencia</code>, <code>navegador</code> (opcional)</td>
+</tr>
+<tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/presencia.py" target="_blank" rel="noopener" title="Ver en el código"><code>presencia.py</code></a></td>
+<td>292</td>
+<td>Sin input: decide reunión / mirando / ausente. Las señales caras se leen en un hilo cada 5 s</td>
+<td>winreg, ctypes, pycaw + comtypes, winrt (medios), psutil (CPU)</td>
+</tr>
+<tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/navegador.py" target="_blank" rel="noopener" title="Ver en el código"><code>navegador.py</code></a></td>
+<td>111</td>
+<td>Servidor HTTP mínimo en <code>127.0.0.1:47615</code>: recibe <code>{nav, cat}</code>, lo valida y guarda la última categoría por navegador</td>
+<td>Solo biblioteca estándar (http.server)</td>
+</tr>
+<tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/extension_navegador" target="_blank" rel="noopener" title="Ver en el código"><code>extension_navegador/</code></a></td>
+<td>127 + 23</td>
+<td>MV3: mapea el dominio a una categoría <strong>dentro del navegador</strong> y manda solo la categoría. Opciones para dominios propios</td>
+<td>APIs <code>tabs</code>, <code>alarms</code>, <code>storage</code> del navegador</td>
+</tr>
+</tbody></table>
+</div><h2 id="2-3-ciclos-que-corren-en-control">2.3 Ciclos que corren en <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw#L4438" target="_blank" rel="noopener" title="Ver en el código"><code>Control</code></a></h2>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Cada</th>
+<th>Qué</th>
+<th>Dónde</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>40 ms</td>
+<td>Animación y repintado de la columna</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw#L954" target="_blank" rel="noopener" title="Ver en el código"><code>Columna</code></a></td>
+</tr>
+<tr>
+<td>1 s</td>
+<td>Avisos: tiempo cumplido y hora de tareas</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw#L4797" target="_blank" rel="noopener" title="Ver en el código"><code>Control._avisos</code></a></td>
+</tr>
+<tr>
+<td>1 s</td>
+<td>Muestreo del detector de enfoque</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw#L4842" target="_blank" rel="noopener" title="Ver en el código"><code>Control._medir_enfoque</code></a> → <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/enfoque.py#L300" target="_blank" rel="noopener" title="Ver en el código"><code>Enfoque.muestrear</code></a></td>
+</tr>
+<tr>
+<td>1 min</td>
+<td>Guardar enfoque a disco, detectar el cambio de día y revisar si seguís con la tarea</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw#L5038" target="_blank" rel="noopener" title="Ver en el código"><code>Control._cada_minuto</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw#L4982" target="_blank" rel="noopener" title="Ver en el código"><code>_revisar_seguis</code></a></td>
+</tr>
+<tr>
+<td>A los 4 s de arrancar y después cada minuto</td>
+<td>Línea base, informe semanal, metas, contexto para el planificador</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw#L4914" target="_blank" rel="noopener" title="Ver en el código"><code>Control._revisar_enfoque</code></a></td>
+</tr>
+<tr>
+<td>Hilo propio</td>
+<td>Atajos globales (<code>RegisterHotKey</code> + <code>GetAsyncKeyState</code> para &quot;mantener&quot;)</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw#L2967" target="_blank" rel="noopener" title="Ver en el código"><code>Atajos</code></a></td>
+</tr>
+<tr>
+<td>Hilo propio, cada 5 s solo si hace falta</td>
+<td>Audio, medios, pantalla completa, CPU</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/presencia.py#L154" target="_blank" rel="noopener" title="Ver en el código"><code>presencia.Senales</code></a></td>
+</tr>
+</tbody></table>
+</div><h2 id="2-4-flujo-hablarle-a-latido">2.4 Flujo: hablarle a Latido</h2>
+<figure class="diag" data-tipo="sequenceDiagram" tabindex="-1"><div class="lienzo"><pre class="mermaid">sequenceDiagram
+    actor U as Persona
+    participant AT as Atajos (hilo)
+    participant C as Control
+    participant V as Voz
+    participant M as voz.py --servidor
+    participant I as interpretar_comando
+    participant D as Dia
+    U-&gt;&gt;AT: mantiene Ctrl+J
+    AT-&gt;&gt;C: disparo("hablar")
+    C-&gt;&gt;V: grabar(destino)
+    V-&gt;&gt;V: sounddevice, 16 kHz
+    U-&gt;&gt;AT: suelta Ctrl+J
+    AT-&gt;&gt;V: parar
+    V-&gt;&gt;M: línea JSON {id, n, pista} + audio float32
+    M-&gt;&gt;M: Whisper (NPU, GPU o CPU)
+    M--&gt;&gt;V: {"ev":"texto", "txt": "..."}
+    V--&gt;&gt;C: señal texto
+    C-&gt;&gt;I: interpretar
+    I--&gt;&gt;C: acción y datos
+    C-&gt;&gt;D: nueva / empezar / pausar / terminar
+    C--&gt;&gt;U: aviso con Deshacer</pre></div><div class="pasos"><button class="recorrer">▶ Recorrer paso a paso</button>
+<span class="nav" hidden><button class="ant" aria-label="Paso anterior">◀ Anterior</button><button class="sig" aria-label="Paso siguiente">Siguiente ▶</button><button class="todo">Ver todo</button></span>
+<p class="leyenda" hidden aria-live="polite"></p></div>
+<script type="application/json" class="datos-pasos">[{"ids":["#1-4"],"txt":"Mantenés Ctrl+J: el hilo de atajos avisa al Control y Voz empieza a grabar."},{"ids":["#5-7"],"txt":"Soltás: Voz manda el audio al motor, que corre en otro proceso."},{"ids":["#8-10"],"txt":"Whisper lo transcribe y el texto vuelve a Latido."},{"ids":["#11-14"],"txt":"Se interpreta el comando, se aplica a las tareas del día y te avisa con Deshacer."}]</script></figure>
+
+<p>El motor de voz corre en <strong>otro proceso</strong> (<code>voz.py --servidor</code>, prioridad baja) para que Whisper no trabe la interfaz. Se habla con él por stdin/stdout, y vigila al proceso padre para cerrarse si Latido muere.</p>
+<h2 id="2-5-flujo-planificar-con-cualquier-ia">2.5 Flujo: planificar con cualquier IA</h2>
+<figure class="diag" data-tipo="sequenceDiagram" tabindex="-1"><div class="lienzo"><pre class="mermaid">sequenceDiagram
+    actor U as Persona
+    participant VP as VentanaPlan
+    participant PL as Planificador (hilo)
+    participant IA as ia.crear(cfg)
+    participant PR as Proveedor
+    participant LO as plan_local
+    U-&gt;&gt;VP: cuenta el día
+    VP-&gt;&gt;PL: pedir(texto, pendientes)
+    PL-&gt;&gt;IA: proveedor elegido en Ajustes
+    IA--&gt;&gt;PL: ClaudeCode / AnthropicAPI / CompatibleOpenAI
+    PL-&gt;&gt;PR: generar(SISTEMA, texto)
+    alt responde JSON válido
+        PR--&gt;&gt;PL: texto
+        PL-&gt;&gt;PL: extraer_json y _validar
+    else error, timeout o JSON inválido
+        PL-&gt;&gt;LO: plan simple local
+    end
+    PL--&gt;&gt;VP: listo {tareas, dia, nota, origen}
+    VP--&gt;&gt;U: propuesta para corregir y cargar</pre></div><div class="pasos"><button class="recorrer">▶ Recorrer paso a paso</button>
+<span class="nav" hidden><button class="ant" aria-label="Paso anterior">◀ Anterior</button><button class="sig" aria-label="Paso siguiente">Siguiente ▶</button><button class="todo">Ver todo</button></span>
+<p class="leyenda" hidden aria-live="polite"></p></div>
+<script type="application/json" class="datos-pasos">[{"ids":["#1-2"],"txt":"Contás el día y la ventana se lo pasa al Planificador, que corre en otro hilo."},{"ids":["#3-4"],"txt":"Se crea el proveedor que elegiste en Ajustes."},{"ids":["#5-7"],"txt":"Le manda tu texto con las reglas; si responde un JSON válido, se usa."},{"ids":["#8"],"txt":"Si falla, tarda o el JSON no sirve, arma un plan simple local."},{"ids":["#9-10"],"txt":"La propuesta vuelve a la ventana para que la corrijas y la cargues."}]</script></figure>
+
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Proveedor</th>
+<th>Conexión</th>
+<th>Credencial</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>claude_code</code> (por defecto)</td>
+<td><code>claude -p --output-format json</code>, sin tools, con el <code>claude.exe</code> <strong>más nuevo</strong> de la PC (PATH, winget, nativo o el de la app de escritorio)</td>
+<td>Login de Claude Code (suscripción)</td>
+</tr>
+<tr>
+<td><code>anthropic</code></td>
+<td>HTTPS a <code>/v1/messages</code></td>
+<td><code>ANTHROPIC_API_KEY</code> o Administrador de credenciales (<code>Latido/anthropic</code>)</td>
+</tr>
+<tr>
+<td><code>openai</code></td>
+<td>HTTP a <code>/v1/chat/completions</code> (OpenAI, OpenRouter, LM Studio, Ollama)</td>
+<td><code>OPENAI_API_KEY</code> o <code>Latido/openai</code>; local sin key</td>
+</tr>
+</tbody></table>
+</div><h2 id="2-6-flujo-navegador-por-tipo-de-sitio">2.6 Flujo: navegador por tipo de sitio</h2>
+<figure class="diag" data-tipo="sequenceDiagram" tabindex="-1"><div class="lienzo"><pre class="mermaid">sequenceDiagram
+    participant T as Pestaña activa
+    participant X as background.js
+    participant R as navegador.Receptor
+    participant E as Enfoque.muestrear
+    T-&gt;&gt;X: onActivated / onUpdated / foco / alarma 30 s
+    X-&gt;&gt;X: dominio a categoría (lista + tus sitios)
+    X-&gt;&gt;R: POST /categoria {nav:"edge", cat:"video"} + X-Latido: 1
+    R-&gt;&gt;R: valida origen, header, tamaño y categoría
+    Note over R: guarda (categoría, momento) por navegador
+    E-&gt;&gt;R: categoria("msedge.exe")
+    R--&gt;&gt;E: "video" (si tiene menos de 75 s)
+    E-&gt;&gt;E: suma a "msedge.exe#video" (Edge · Video)</pre></div><div class="pasos"><button class="recorrer">▶ Recorrer paso a paso</button>
+<span class="nav" hidden><button class="ant" aria-label="Paso anterior">◀ Anterior</button><button class="sig" aria-label="Paso siguiente">Siguiente ▶</button><button class="todo">Ver todo</button></span>
+<p class="leyenda" hidden aria-live="polite"></p></div>
+<script type="application/json" class="datos-pasos">[{"ids":["#1-2"],"txt":"Cuando cambiás de pestaña, la extensión traduce el dominio a una categoría, dentro del navegador."},{"ids":["#3-4"],"txt":"Manda solo la categoría al receptor local, que la valida y la guarda."},{"ids":["#5-7"],"txt":"Cada segundo, el detector pregunta la categoría y suma el tiempo a \"Edge · Video\", por ejemplo."}]</script></figure>
+
+<p>Defensas del receptor: solo escucha en <code>127.0.0.1</code>; rechaza <code>OPTIONS</code> (sin CORS) y los pedidos sin <code>X-Latido: 1</code> o con <code>Origin</code> de una web; cuerpo de 512 bytes como máximo; categorías de una lista cerrada. En incógnito la extensión no manda nada.</p>
+<h2 id="2-7-datos-en-disco">2.7 Datos en disco</h2>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Ruta</th>
+<th>Contenido</th>
+<th>Lo escribe</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>config.json</code></td>
+<td>Ajustes, atajos, vocabulario, proveedor de IA (sin keys)</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw" target="_blank" rel="noopener" title="Ver en el código"><code>Latido.pyw</code></a></td>
+</tr>
+<tr>
+<td><code>datos/AAAA-MM-DD.json</code></td>
+<td>Tareas del día con sus tramos de tiempo y los segundos por programa de cada una (<code>apps</code>)</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw#L516" target="_blank" rel="noopener" title="Ver en el código"><code>Dia</code></a></td>
+</tr>
+<tr>
+<td><code>enfoque/AAAA-MM-DD.json</code></td>
+<td>Por minuto: saltos, activo, reunión, mirando, sin confirmar. Por programa: segundos, saltos, reunión</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/enfoque.py#L243" target="_blank" rel="noopener" title="Ver en el código"><code>Enfoque</code></a></td>
+</tr>
+<tr>
+<td><code>enfoque/base.json</code>, <code>metas.json</code>, <code>aprendido.json</code>, <code>rutas.json</code></td>
+<td>Línea base, metas, respuestas aprendidas, ruta del .exe (solo para el logo)</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/enfoque.py#L243" target="_blank" rel="noopener" title="Ver en el código"><code>Enfoque</code></a></td>
+</tr>
+<tr>
+<td><code>historial/AAAA-MM-DD.md</code>, <code>historial.md</code>, <code>enfoque-AAAA-MM-DD.md</code></td>
+<td>Día en markdown, índice, informe semanal</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw" target="_blank" rel="noopener" title="Ver en el código"><code>Latido.pyw</code></a></td>
+</tr>
+<tr>
+<td><code>latido.log</code></td>
+<td>Registro técnico</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/Latido.pyw#L5377" target="_blank" rel="noopener" title="Ver en el código"><code>registro()</code></a></td>
+</tr>
+</tbody></table>
+</div><p>Escritura atómica (<code>.tmp</code> y después replace); un archivo dañado se aparta con <code>.danado-…</code>. El enfoque se borra a las 12 semanas. Todo esto está en <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/.gitignore" target="_blank" rel="noopener" title="Ver en el código"><code>.gitignore</code></a>.</p>
+<h2 id="2-8-dependencias">2.8 Dependencias</h2>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Paquete</th>
+<th>Para qué</th>
+<th>Si falta</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PySide6-Essentials</td>
+<td>Toda la interfaz</td>
+<td>No arranca</td>
+</tr>
+<tr>
+<td>numpy</td>
+<td>Audio y sonidos sintetizados</td>
+<td>No arranca</td>
+</tr>
+<tr>
+<td>sounddevice</td>
+<td>Micrófono</td>
+<td>Sin voz (el resto anda)</td>
+</tr>
+<tr>
+<td>openvino-genai</td>
+<td>Whisper local (NPU/GPU/CPU)</td>
+<td>Sin voz</td>
+</tr>
+<tr>
+<td>psutil</td>
+<td>CPU del programa (&quot;programa trabajando&quot;)</td>
+<td>Sin esa señal</td>
+</tr>
+<tr>
+<td>pycaw + comtypes</td>
+<td>Qué programa está sonando</td>
+<td>Sin señal de sonido</td>
+</tr>
+<tr>
+<td>winrt-Windows.Media.Control (+ Foundation)</td>
+<td>Qué se está reproduciendo</td>
+<td>Sin señal de medios</td>
+</tr>
+<tr>
+<td>Claude Code CLI (externo)</td>
+<td>Proveedor por defecto del planificador</td>
+<td>Plan local u otro proveedor</td>
+</tr>
+</tbody></table>
+</div><p><code>voz</code>, <code>enfoque</code>, <code>presencia</code> y <code>navegador</code> se importan dentro de <code>try</code>: si uno falla, Latido sigue sin esa parte.</p>
+<h2 id="2-9-herramientas-y-pruebas">2.9 Herramientas y pruebas</h2>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>Ruta</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/pruebas/test_nav.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_nav.py</code></a></td>
+<td>&quot;En duda&quot;, navegador por categoría, programa trabajando, receptor HTTP</td>
+</tr>
+<tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/pruebas/test_ia.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_ia.py</code></a></td>
+<td>Proveedores con servidores falsos, credenciales, elección del <code>claude.exe</code> más nuevo</td>
+</tr>
+<tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/pruebas/test_actividad.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_actividad.py</code></a></td>
+<td>Actividad por tarea (reparto entre tareas, segundos &quot;en duda&quot;), aviso &quot;¿Seguís con…?&quot;, tarjeta, línea de tiempo e historial, offscreen</td>
+</tr>
+<tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/pruebas/test_ext.js" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_ext.js</code></a></td>
+<td>Lógica de la extensión con node (categorías, envío, incógnito)</td>
+</tr>
+<tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/herramientas/recorrido" target="_blank" rel="noopener" title="Ver en el código"><code>herramientas/recorrido/</code></a></td>
+<td>Saca capturas offscreen con datos de ejemplo y arma <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/docs/recorrido.html" target="_blank" rel="noopener" title="Ver en el código"><code>docs/recorrido.html</code></a></td>
+</tr>
+<tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/herramientas/reiniciar_latido.ps1" target="_blank" rel="noopener" title="Ver en el código"><code>herramientas/reiniciar_latido.ps1</code></a></td>
+<td>Cierra Latido y su motor de voz y lo vuelve a abrir</td>
+</tr>
+</tbody></table>
+</div><hr>
+<h1 id="diferencias-entre-codigo-y-documentacion">Diferencias entre código y documentación</h1>
+<p>Al armar este resumen aparecieron 5 diferencias. <strong>Ya están corregidas</strong> en <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/DOCUMENTACION.md" target="_blank" rel="noopener" title="Ver en el código"><code>DOCUMENTACION.md</code></a> y <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/README.md" target="_blank" rel="noopener" title="Ver en el código"><code>README.md</code></a> (commit siguiente a <code>eaebc31</code>):</p>
+<div class="tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Dónde</th>
+<th>Qué decía</th>
+<th>Cómo quedó</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/README.md" target="_blank" rel="noopener" title="Ver en el código"><code>README.md</code></a>, Instalar</td>
+<td>El modelo de voz &quot;pesa ~1 GB&quot;</td>
+<td><del>470 MB, más el caché de OpenVINO (</del>1,4 GB) que se arma en la PC</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/DOCUMENTACION.md" target="_blank" rel="noopener" title="Ver en el código"><code>DOCUMENTACION.md</code></a> §5</td>
+<td>&quot;Nunca hay más de 3 avisos a la vez&quot;</td>
+<td>Máximo 3 de los que se cierran solos; los fijos no cuentan</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/DOCUMENTACION.md" target="_blank" rel="noopener" title="Ver en el código"><code>DOCUMENTACION.md</code></a> §6 Ajustes</td>
+<td>Faltaba la sección Planificador</td>
+<td>Agregada: proveedor, modelo, servidor, API key y Probar conexión</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Tablas de archivos de ambos</td>
+<td>Incompletas</td>
+<td>Agregados <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/docs" target="_blank" rel="noopener" title="Ver en el código"><code>docs/</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/herramientas" target="_blank" rel="noopener" title="Ver en el código"><code>herramientas/</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/pruebas" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/requirements.txt" target="_blank" rel="noopener" title="Ver en el código"><code>requirements.txt</code></a>, el script de reinicio y <a class="cod" href="https://github.com/martinviretti/latido/blob/ba7b57d/CLAUDE.md" target="_blank" rel="noopener" title="Ver en el código"><code>CLAUDE.md</code></a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Ambos</td>
+<td>No decían que la voz corre aparte</td>
+<td>Mencionan el proceso <code>voz.py --servidor</code></td>
+</tr>
+</tbody></table>
+</div><p>En lo importante ya coincidían: atajos, tiempos (2 s, 15 s, 2 min, 20/90 min, 25 h, 12 semanas), categorías del navegador, proveedores de IA y privacidad.</p>
+
+<p class="pie">Generado el 12 de diciembre de 2026 desde <code>docs/resumen_diseno.md</code> (commit ba7b57d) con <code>herramientas/diseno/gen_diseno.mjs</code>. Los diagramas se dibujan en tu navegador con Mermaid, sin internet.</p>
+</main>
+</div>
+<script src="vendor/mermaid.min.js"></script>
+<script>
+(async () => {
+  mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict",
+                       fontFamily: '"Segoe UI", system-ui, sans-serif', flowchart: { htmlLabels: true } });
+  await mermaid.run({ querySelector: "pre.mermaid" });
+  document.querySelectorAll("figure.diag").forEach(prepararPasos);
+})();
+
+// Para cada tipo de diagrama: qué elementos del SVG corresponden a un id de paso.
+function elementos(fig, ids) {
+  const svg = fig.querySelector("svg"), tipo = fig.dataset.tipo, out = new Set();
+  if (tipo === "sequenceDiagram") {
+    const textos = [...svg.querySelectorAll(".messageText")];
+    const lineas = [...svg.querySelectorAll(".messageLine0, .messageLine1")];
+    const nums = [...svg.querySelectorAll(".sequenceNumber")];
+    for (const id of ids) {
+      const m = id.match(/^#(\d+)(?:-(\d+))?$/);
+      if (!m) continue;
+      for (let i = +m[1]; i <= +(m[2] || m[1]); i++) {
+        [textos[i - 1], lineas[i - 1], nums[i - 1]].forEach((e) => e && out.add(e));
+      }
+    }
+    return out;
+  }
+  const nodos = new Map();
+  svg.querySelectorAll("g.node").forEach((g) => {
+    const m = g.id.match(/-(?:flowchart|state)-(.+?)-\d+$/);
+    if (m) nodos.set(m[1], g);
+  });
+  ids.forEach((id) => nodos.get(id) && out.add(nodos.get(id)));
+  if (tipo === "flowchart") { // flechas entre dos nodos del paso
+    svg.querySelectorAll(".flowchart-link").forEach((p) => {
+      const m = (p.dataset.id || p.id).match(/L[_-](.+?)[_-](.+?)[_-]\d+$/);
+      if (m && ids.includes(m[1]) && ids.includes(m[2])) {
+        out.add(p);
+        svg.querySelectorAll(`.edgeLabel [data-id="${p.dataset.id || ""}"]`).forEach((l) => out.add(l.closest(".edgeLabel")));
+      }
+    });
+  }
+  return out;
+}
+
+function prepararPasos(fig) {
+  const datos = fig.querySelector(".datos-pasos");
+  if (!datos) return;
+  const pasos = JSON.parse(datos.textContent);
+  const ui = fig.querySelector(".pasos"), nav = ui.querySelector(".nav"), ley = ui.querySelector(".leyenda");
+  const bRec = ui.querySelector(".recorrer"), bAnt = ui.querySelector(".ant"), bSig = ui.querySelector(".sig");
+  const conjuntos = pasos.map((p) => elementos(fig, p.ids));
+  let actual = -1;
+  function mostrar(i) {
+    actual = i;
+    fig.querySelectorAll("svg .on, svg .visto").forEach((e) => e.classList.remove("on", "visto"));
+    if (i < 0) {
+      fig.classList.remove("enfoque"); nav.hidden = true; ley.hidden = true; bRec.hidden = false; return;
+    }
+    fig.classList.add("enfoque"); nav.hidden = false; ley.hidden = false; bRec.hidden = true;
+    for (let j = 0; j < i; j++) conjuntos[j].forEach((e) => e.classList.add("visto"));
+    conjuntos[i].forEach((e) => { e.classList.remove("visto"); e.classList.add("on"); });
+    ley.innerHTML = `<b>Paso ${i + 1} de ${pasos.length}</b>`;
+    ley.append(document.createTextNode(pasos[i].txt));
+    bAnt.disabled = i === 0; bSig.disabled = i === pasos.length - 1;
+  }
+  bRec.addEventListener("click", () => { mostrar(0); fig.focus({ preventScroll: true }); });
+  bAnt.addEventListener("click", () => mostrar(Math.max(0, actual - 1)));
+  bSig.addEventListener("click", () => mostrar(Math.min(pasos.length - 1, actual + 1)));
+  ui.querySelector(".todo").addEventListener("click", () => mostrar(-1));
+  fig.addEventListener("keydown", (e) => {
+    if (actual < 0) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); bSig.click(); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); bAnt.click(); }
+    if (e.key === "Escape") mostrar(-1);
+  });
+}
+
+// índice: marca la sección que estás leyendo
+const enlaces = [...document.querySelectorAll("nav a")];
+const obs = new IntersectionObserver((ents) => {
+  ents.forEach((e) => {
+    if (e.isIntersecting) enlaces.forEach((a) => a.classList.toggle("aqui", a.getAttribute("href") === "#" + e.target.id));
+  });
+}, { rootMargin: "0px 0px -75% 0px" });
+document.querySelectorAll("main h1[id], main h2[id]").forEach((h) => obs.observe(h));
+</script>
+</body>
+</html>

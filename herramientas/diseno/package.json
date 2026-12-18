@@ -1,0 +1,13 @@
+{
+  "name": "latido-diseno",
+  "private": true,
+  "description": "Arma docs/diseno.html a partir de docs/resumen_diseno.md",
+  "type": "module",
+  "scripts": {
+    "build": "node gen_diseno.mjs"
+  },
+  "devDependencies": {
+    "marked": "^15.0.0",
+    "mermaid": "^12.4.1"
+  }
+}

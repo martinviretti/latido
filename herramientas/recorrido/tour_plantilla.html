@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latido · recorrido</title>
+<style>
+  :root {
+    --bg: #12141c; --panel: #1a1d28; --panel2: #222636; --borde: #2e3347;
+    --txt: #e8eaf2; --txt2: #a5abc0; --txt3: #6f768e;
+    --azul: #4f8cff; --violeta: #a66bff; --verde: #3ddc84; --ambar: #f5c542; --rojo: #ff5f57;
+    --clawd: #D97757; --cian: #2ec4b6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--txt); font: 15px/1.5 "Segoe UI", system-ui, sans-serif; }
+  .app { display: grid; grid-template-columns: 250px 1fr; grid-template-rows: auto 1fr; height: 100vh; }
+  header { grid-column: 1 / 3; display: flex; align-items: center; gap: 16px; padding: 14px 22px;
+           border-bottom: 1px solid var(--borde); background: #0f1118; }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: .3px; }
+  header h1 span { color: var(--clawd); }
+  .progreso { flex: 1; height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; }
+  .progreso div { height: 100%; width: 0; background: linear-gradient(90deg, var(--azul), var(--violeta)); transition: width .3s; }
+  .cuenta { color: var(--txt2); font-size: 13px; min-width: 60px; text-align: right; }
+  nav { overflow-y: auto; border-right: 1px solid var(--borde); padding: 10px 0; background: #10121a; }
+  nav .cap { color: var(--txt3); font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+             padding: 14px 20px 4px; }
+  nav button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0;
+               color: var(--txt2); font: inherit; font-size: 14px; padding: 7px 20px; cursor: pointer; }
+  nav button .n { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--borde); display: grid;
+                  place-items: center; font-size: 11px; flex: none; }
+  nav button:hover { color: var(--txt); background: var(--panel); }
+  nav button.act { color: var(--txt); background: var(--panel2); }
+  nav button.act .n { background: var(--azul); border-color: var(--azul); color: #fff; }
+  nav button.visto .n { border-color: var(--verde); color: var(--verde); }
+  main { overflow-y: auto; padding: 26px 34px 40px; }
+  .paso { display: grid; grid-template-columns: minmax(0, auto) minmax(300px, 420px); gap: 34px; align-items: start; max-width: 1240px; }
+  .paso.ancho { grid-template-columns: 1fr; max-width: 980px; }
+  .escena { position: relative; justify-self: center; }
+  .escena .marco { position: relative; display: inline-block; border-radius: 6px; }
+  .escena img { display: block; max-width: 100%; height: auto; border-radius: 4px; image-rendering: auto; }
+  .hs { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; font-size: 12px !important; opacity: .93; border-radius: 50%;
+        background: var(--clawd); color: #fff; font: 700 13px "Segoe UI", sans-serif; border: 2px solid #fff;
+        display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.5); z-index: 2; }
+  .hs::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--clawd);
+               animation: latir 1.8s ease-out infinite; }
+  .hs.act { background: var(--azul); }
+  .hs.act::after { border-color: var(--azul); }
+  .hs.visto:not(.act) { background: #555c75; }
+  .hs.visto:not(.act)::after { animation: none; border-color: transparent; }
+  @keyframes latir { 0% { transform: scale(.8); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
+  .texto h2 { margin: 0 0 6px; font-size: 24px; }
+  .texto .sub { color: var(--txt2); margin: 0 0 16px; }
+  .texto p { margin: 0 0 12px; }
+  .detalle { background: var(--panel); border: 1px solid var(--borde); border-left: 3px solid var(--azul);
+             border-radius: 8px; padding: 14px 16px; margin: 14px 0; min-height: 90px; }
+  .detalle h3 { margin: 0 0 4px; font-size: 15px; }
+  .detalle .vacio { color: var(--txt3); font-style: italic; }
+  .pista { color: var(--txt3); font-size: 13px; }
+  .lista-hs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+  .lista-hs button { background: var(--panel2); color: var(--txt2); border: 1px solid var(--borde); border-radius: 14px;
+                     padding: 3px 11px; font: 13px "Segoe UI", sans-serif; cursor: pointer; }
+  .lista-hs button.act { border-color: var(--azul); color: var(--txt); }
+  .pie { display: flex; gap: 10px; margin-top: 22px; }
+  .btn { background: var(--panel2); color: var(--txt); border: 1px solid var(--borde); border-radius: 8px;
+         padding: 9px 18px; font: 600 14px "Segoe UI", sans-serif; cursor: pointer; }
+  .btn:hover { border-color: var(--txt3); }
+  .btn.prim { background: var(--azul); border-color: var(--azul); color: #fff; }
+  .btn:disabled { opacity: .35; cursor: default; }
+  kbd { background: var(--panel2); border: 1px solid var(--borde); border-bottom-width: 2px; border-radius: 4px;
+        padding: 0 6px; font: 12px Consolas, monospace; }
+  code { background: var(--panel2); padding: 1px 6px; border-radius: 4px; font: 13px Consolas, monospace; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 8px 0 12px; }
+  td, th { padding: 6px 8px; border-bottom: 1px solid var(--borde); text-align: left; vertical-align: top; }
+  th { color: var(--txt3); font-size: 12px; text-transform: uppercase; letter-spacing: .8px; }
+  .chip { display: inline-block; padding: 1px 9px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .ok { background: rgba(61,220,132,.15); color: var(--verde); }
+  .no { background: rgba(255,95,87,.15); color: var(--rojo); }
+  .mir { background: rgba(166,107,255,.18); color: #c4a1ff; }
+  .reu { background: rgba(46,196,182,.18); color: var(--cian); }
+  /* portada */
+  .portada { display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: center; }
+  .portada .big { font-size: 34px; font-weight: 700; line-height: 1.2; margin: 0 0 12px; }
+  .tarjetas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+  .tarjetas div { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 14px; }
+  .tarjetas b { display: block; margin-bottom: 4px; }
+  .tarjetas span { color: var(--txt2); font-size: 13.5px; }
+  /* probador de voz */
+  .voz { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 16px; margin-top: 18px; }
+  .voz input { width: 100%; background: #0f1118; color: var(--txt); border: 1px solid var(--borde); border-radius: 8px;
+               padding: 10px 12px; font: 15px "Segoe UI", sans-serif; }
+  .voz input:focus { outline: none; border-color: var(--azul); }
+  .ejemplos { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .ejemplos button { background: var(--panel2); color: var(--txt2); border: 1px dashed var(--borde); border-radius: 14px;
+                     padding: 3px 10px; font: 13px "Segoe UI", sans-serif; cursor: pointer; }
+  .ejemplos button:hover { color: var(--txt); border-color: var(--txt3); }
+  .res-voz { min-height: 48px; padding: 10px 12px; border-radius: 8px; background: #0f1118; border-left: 3px solid var(--clawd); }
+  .res-voz .acc { font-weight: 700; color: var(--clawd); }
+  /* simulador */
+  .sim { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 16px; }
+  .esc { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .esc button { background: var(--panel2); color: var(--txt2); border: 1px solid var(--borde); border-radius: 8px;
+                padding: 6px 12px; font: 13.5px "Segoe UI", sans-serif; cursor: pointer; }
+  .esc button.act { border-color: var(--azul); color: var(--txt); background: #1d2a48; }
+  .linea { display: flex; height: 34px; border-radius: 6px; overflow: hidden; margin: 6px 0 4px; }
+  .linea div { display: grid; place-items: center; font-size: 11.5px; font-weight: 600; color: #0f1118; overflow: hidden; white-space: nowrap; transition: flex .4s; }
+  .eje { display: flex; justify-content: space-between; color: var(--txt3); font-size: 11.5px; }
+  .ref { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12.5px; color: var(--txt2); }
+  .ref i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .veredicto { margin-top: 14px; padding: 10px 12px; border-radius: 8px; background: #0f1118; }
+  .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .cat-grid div { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .cat-grid b { display: block; font-size: 13.5px; }
+  .cat-grid span { color: var(--txt3); }
+  .flujo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; font-size: 13px; }
+  .flujo div { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; }
+  .flujo .flecha { border: 0; background: none; color: var(--txt3); padding: 0; }
+  .doble { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+  @media (max-width: 1000px) {
+    .app { grid-template-columns: 1fr; }
+    nav { display: none; }
+    .paso, .portada { grid-template-columns: 1fr; }
+    .tarjetas, .cat-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1><span>■</span> Latido · recorrido</h1>
+    <div class="progreso"><div id="barra"></div></div>
+    <div class="cuenta" id="cuenta"></div>
+  </header>
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<script>
+const IMG = /*IMAGENES*/{};
+const TAM = /*TAMANOS*/{};
+
+// Cada paso: cap (capítulo), t (título), sub, img, hs (puntos: [x, y, título, texto] en px de la imagen), html (texto), extra
+const PASOS = [
+  { cap: "Empezar", t: "Qué es Latido", portada: true },
+  { cap: "La columna", t: "La columna", sub: "Lo que ves siempre, abajo a la derecha. Cada círculo es una tarea.",
+    img: "columna", zoom: 1.6,
+    html: "<p>No es una lista: es un <b>reloj de cada tarea</b>. De un vistazo sabés qué está corriendo, cuánto le queda y cómo viene tu enfoque.</p>",
+    hs: [
+      [66, 48, "Planificada", "Borde punteado y número fijo: es lo que estimaste. Todavía no empezó."],
+      [66, 175, "En pausa", "Quieta, con ❚❚ abajo. El número es lo que le queda. Tocala para seguir."],
+      [66, 217, "En curso", "El anillo se va vaciando y el número es lo que le queda. Cuando te pasás, se pone roja con +minutos."],
+      [66, 268, "El personaje = tu enfoque", "Clawd toma el color de tu enfoque de los últimos 10 min: <b style='color:var(--verde)'>verde</b> enfocado, <b style='color:var(--ambar)'>ámbar</b> saltando, <b style='color:var(--rojo)'>rojo</b> muy disperso, gris si no estás. Con auriculares: reunión o video. Click derecho: menú general."]
+    ] },
+  { cap: "La columna", t: "Pasá el mouse", sub: "Al pasar el mouse aparecen los nombres y los botones.",
+    img: "columna_mouse", zoom: 1.3,
+    hs: [
+      [16, 60, "Nombre y estado", "Cada fila dice qué es, en qué estado está y cuánto queda. Click en la fila o en el círculo abre la tarjeta de la tarea."],
+      [228, 47, "▶ Empezar", "Arranca la tarea. Si tenés “De a una tarea” prendido (viene así), pausa las demás y te ofrece “Seguir con las dos”."],
+      [259, 47, "✓ Terminar", "La marca como hecha. Siempre te da unos segundos para Deshacer."],
+      [228, 218, "❚❚ Pausar", "En la tarea que está corriendo, el botón es pausa."],
+      [16, 258, "Resumen del día", "Tareas hechas y tiempo total en tareas. Abajo te recuerda el atajo para hablarle."],
+      [258, 266, "?", "Abre “Cómo leer la columna”: la leyenda con los círculos de verdad."]
+    ] },
+  { cap: "La columna", t: "Cómo leer la columna", sub: "La ayuda de la app, con los mismos círculos que vas a ver.",
+    img: "ayuda",
+    html: "<p>Los cuatro estados de una tarea y qué dice el personaje. Si un círculo planificado tiene <b style='color:var(--ambar)'>aro ámbar</b>, es que ya es su hora.</p><p class='pista'>Se abre con el botón ? de los rótulos o desde el menú: “Cómo leer Latido”.</p>",
+    hs: [] },
+  { cap: "La columna", t: "El menú", sub: "Click derecho en el personaje.",
+    img: "menu",
+    html: "<p>Todo lo que podés hacer, en un lugar. Click derecho en un <b>círculo</b> da otro menú más corto: Pausar / Empezar, Terminar, Ver detalle.</p>",
+    hs: [
+      [80, 20, "Nueva tarea", "Abre el cuadro para escribir o dictar una tarea. Atajo: <kbd>Ctrl+Alt+N</kbd> (ya abre con el micrófono)."],
+      [90, 50, "Planificar el día", "Le contás el día hablando y te arma el plan con horarios. Atajo: <kbd>Ctrl+Alt+P</kbd>."],
+      [80, 80, "Pausar todo", "Frena todas las tareas en curso de una."],
+      [140, 120, "Abrir Latido", "El panel: Hoy, Enfoque, Semana, Historial, Ajustes, Privacidad."],
+      [85, 150, "Cómo leer Latido", "La leyenda de la columna."]
+    ],
+    nota: "Con la voz disponible, arriba de todo también está “Hablarle a Latido”." },
+
+  { cap: "Hablarle", t: "Hablarle a Latido", sub: "Mantené Ctrl+J, hablá, soltá. Como un walkie-talkie.",
+    img: "columna_voz", zoom: 1.2, voz: true,
+    html: "<p>La voz se pasa a texto <b>en tu PC</b> con Whisper (NPU, GPU o CPU). El audio nunca sale de la máquina. Lo que dijiste se interpreta al instante, sin internet.</p>" +
+      "<table><tr><th>Atajo</th><th>Qué hace</th></tr>" +
+      "<tr><td><kbd>Ctrl+J</kbd></td><td>Mantener = hablar. Si lo tocás y soltás, corta cuando te callás.</td></tr>" +
+      "<tr><td><kbd>Ctrl+Alt+N</kbd></td><td>Nueva tarea con el micrófono abierto.</td></tr>" +
+      "<tr><td><kbd>Ctrl+Alt+P</kbd></td><td>Planificar el día hablando.</td></tr></table>",
+    hs: [
+      [150, 262, "Te escucho…", "Mientras hablás, un rótulo te confirma que está grabando y cómo cortar."],
+      [325, 266, "Clawd escuchando", "El personaje muestra ondas mientras te escucha."]
+    ] },
+
+  { cap: "Tareas", t: "La tarjeta de una tarea", sub: "Click en un círculo o en su nombre.",
+    img: "tarea",
+    hs: [
+      [170, 48, "Título", "Editable ahí mismo."],
+      [363, 48, "Estado", "En curso, En pausa o Planificada."],
+      [85, 90, "Cronómetro", "Cuánto le queda. Al lado: cuánto llevás y de cuánto era. La barrita de abajo es lo consumido."],
+      [235, 190, "Descripción", "Notas libres de la tarea."],
+      [40, 285, "Cómo voy", "Un % de avance a mano, para cuando el tiempo no lo dice todo."],
+      [130, 312, "En qué la usaste", "Los programas que usaste mientras la tarea corría, con su % y su tiempo. Cuenta solo el rato en que usaste la compu; con dos tareas a la vez, se reparte mitad y mitad."],
+      [230, 552, "Estimado", "Cambialo con un toque (15' a 2h) o escribí los minutos."],
+      [83, 604, "Pausar / Empezar", "Lo mismo que el botón de la columna."],
+      [197, 604, "Terminar", "La marca hecha."],
+      [398, 604, "Borrar", "La saca del día."]
+    ] },
+  { cap: "Tareas", t: "Planificar el día", sub: "Ctrl+Alt+P. Contale el día como te salga.",
+    img: "plan",
+    html: "<p>Ejemplo: <i>“a las 9:30 la daily, después el informe DLP como hora y media, a la tarde mails”</i>.</p>" +
+      "<div class='flujo'><div>Hablás o escribís</div><div class='flecha'>→</div><div>La IA que elegiste en Ajustes arma el plan</div><div class='flecha'>→</div><div>Lo corregís</div><div class='flecha'>→</div><div>Quedan las tareas planificadas con hora</div></div>" +
+      "<p>Respeta tus horarios, orden y duraciones; no agrega cosas que no dijiste. Si es tarde o hablás de mañana, planifica para mañana. Si la IA no responde, arma un plan simple local.</p>" +
+      "<p>Por defecto usa tu Claude Code (<code>claude -p</code>). En Ajustes podés elegir la API de Anthropic o un modelo local.</p>",
+    hs: [
+      [62, 155, "Micrófono", "Tocalo y contá el día hablando."],
+      [308, 155, "O escribilo", "Como te salga: horarios, cuánto le querés dedicar, en qué orden."],
+      [93, 222, "Armar plan", "Te muestra la propuesta para revisar antes de cargarla."],
+      [465, 222, "Cargar a mano", "Si preferís armar las tareas vos."]
+    ] },
+  { cap: "Tareas", t: "Avisos con botones", sub: "Te avisa en el momento justo y resolvés con un click.",
+    imgs: ["aviso_tiempo", "pregunta", "aviso_seguis"],
+    html: "<table><tr><th>Aviso</th><th>Botones</th></tr>" +
+      "<tr><td>Se cumplió el tiempo de una tarea</td><td>✓ Terminar · +10 min · +30 min</td></tr>" +
+      "<tr><td>Es la hora de una tarea planificada</td><td>▶ Empezar · En 15 min</td></tr>" +
+      "<tr><td>¿Lo estabas mirando? / ¿Seguías en la reunión?</td><td>Sí, contalo · No, me fui</td></tr>" +
+      "<tr><td>¿Seguís con «tarea»? (hace 10 min que estás en otros programas)</td><td>Sí, sigo · ❚❚ Pausarla</td></tr>" +
+      "<tr><td>Informe semanal listo</td><td>Tocá para verlo</td></tr></table>" +
+      "<p>La pregunta “¿Lo estabas mirando?” aparece solo cuando estuviste mucho rato sin tocar nada (20 min mirando, 90 en reunión). Aprende de lo que contestás y después pregunta menos.</p>" +
+      "<p>“¿Seguís con…?” compara los últimos 10 minutos con los programas que solés usar en esa tarea. Si contestás “Sí, sigo”, esos programas pasan a ser parte de la tarea y no vuelve a preguntar por ellos. Se apaga en Ajustes.</p>" },
+
+  { cap: "El panel", t: "Hoy", sub: "Click derecho en el personaje → Abrir Latido.",
+    img: "panel_hoy",
+    hs: [
+      [97, 80, "Páginas", "Hoy, Enfoque, Semana, Historial, Ajustes y Privacidad."],
+      [255, 93, "Tareas hechas", "Cuántas cerraste de las que tenés hoy."],
+      [412, 93, "En tareas", "Tiempo total corrido en tareas."],
+      [568, 93, "Ahora", "Tu enfoque de los últimos 10 minutos, en palabras."],
+      [472, 154, "+ Nueva", "Crear una tarea sin usar la voz."],
+      [582, 154, "Línea de tiempo", "El día tarea por tarea: estimado vs real."],
+      [176, 300, "Tus tareas de hoy", "Todas, con ▶ / ❚❚ / ✓. Las hechas quedan tachadas abajo."],
+      [330, 449, "En qué se fue tu día", "Cuánto tiempo usaste la compu de verdad, repartido por tipo de trabajo."]
+    ] },
+  { cap: "El panel", t: "En qué se fue tu día", sub: "Por tipo de trabajo y por programa, con su logo.",
+    img: "panel_hoy_abajo",
+    hs: [
+      [412, 222, "Barra por tipo", "Producción, Comunicación, Reuniones, Navegación y Otros. Las reuniones salen de la presencia (mic o cámara en uso), no del programa."],
+      [420, 323, "Teams en dos colores", "La parte en reunión va en verde agua; el resto es Teams usado como chat."],
+      [176, 387, "Edge · Trabajo", "Con la extensión del navegador, Edge se parte por tipo de sitio: Trabajo, IA, Video…"],
+      [176, 500, "Edge · Video", "El video cuenta como “Otros”, no como trabajo."],
+      [600, 349, "% y tiempo", "Qué parte del día fue a ese programa."],
+      [390, 585, "Solo uso real", "Cuenta el tiempo que lo usaste de verdad: teclado, mouse, o reunión / video confirmados. Nunca mira qué hay adentro."]
+    ] },
+  { cap: "El panel", t: "Enfoque", sub: "Cómo venís ahora, comparado con lo normal para vos.",
+    img: "panel_enfoque",
+    hs: [
+      [222, 95, "Tu enfoque ahora", "Enfocado / Saltando / Muy disperso, con los saltos entre programas por minuto de los últimos 10 minutos."],
+      [418, 163, "El medidor", "La rayita del medio es lo normal para vos. A la izquierda, más enfocado; a la derecha, más disperso."],
+      [418, 230, "Tu tiempo por tipo", "Activo (teclado y mouse), reunión y mirando."],
+      [298, 297, "Bloques de foco", "Tramos de 20 minutos o más sin saltar de programa."],
+      [378, 375, "Tu normal", "Lo que para vos es normal. Lo calcula solo con tus primeras 25 horas, o lo elegís en Ajustes."]
+    ] },
+  { cap: "El panel", t: "Semana", sub: "Cuándo te concentrás mejor y qué te saca del foco.",
+    img: "panel_semana",
+    hs: [
+      [296, 77, "La semana", "Con ‹ › vas a semanas anteriores."],
+      [410, 112, "Resumen", "Horas de uso, reuniones, minutos mirando y saltos por minuto contra tu normal."],
+      [430, 265, "Cuándo te dispersás", "Mapa de calor por día y hora. Acá se ve fácil: las mañanas verdes y de 15 a 17 en rojo."],
+      [305, 430, "Bloques de foco por día", "Cuántos bloques de 20+ minutos hiciste cada día."],
+      [553, 420, "Qué te saca del foco", "Los programas a los que más saltás, en veces por hora."],
+      [412, 540, "Meta de la semana", "El lunes te propone una meta chica y alcanzable, a partir de la semana anterior. Abajo, sugerencias concretas."]
+    ] },
+  { cap: "El panel", t: "Línea de tiempo", sub: "El día tarea por tarea. Botón “Línea de tiempo” o decí “resumen”.",
+    img: "resumen",
+    hs: [
+      [100, 98, "Tiempo en tareas", "Todo lo que corriste en el día."],
+      [243, 98, "Con 2 o más a la vez", "Cuánto tiempo tuviste tareas superpuestas."],
+      [315, 225, "Línea del día", "Cada barra es un tramo de una tarea. La franja de arriba dice si hacías 1 cosa, 2 o más a la vez."],
+      [315, 420, "Por tarea", "Estimado contra real. La diferencia se colorea cuando la tarea está hecha. “Más usado” es el programa en que más la usaste; pasá el mouse para ver el detalle."],
+      [315, 515, "Conclusión", "Cuánto estimaste en total contra cuánto te llevó, y a qué le dedicaste más."]
+    ] },
+
+  { cap: "Cómo mide", t: "Qué cuenta como “usar” un programa", sub: "Probá los casos y mirá qué cuenta.", sim: true, ancho: true },
+  { cap: "Cómo mide", t: "El navegador por tipo de sitio", sub: "Opcional: una extensión para Edge o Chrome.", nav: true, ancho: true },
+  { cap: "Cómo mide", t: "Lo normal para vos", sub: "Latido no te compara con nadie: te compara con vos.", base: true, ancho: true },
+
+  { cap: "Configurar", t: "Ajustes", sub: "Todo lo configurable, en una página.",
+    img: "panel_ajustes",
+    hs: [
+      [265, 97, "Tamaño", "Normal, o compacta: sin números en los círculos."],
+      [265, 129, "Personaje", "Clawd o un corazón."],
+      [265, 162, "Estilo", "Años 90 o Actual. Cambiarlo reinicia Latido."],
+      [192, 192, "Siempre visible", "La columna queda encima de las otras ventanas."],
+      [192, 217, "De a una tarea", "Al empezar una tarea pausa las demás."],
+      [210, 322, "Atajo para hablarle", "Ctrl+J, Ctrl+Alt+Espacio o Ctrl+Shift+Espacio."],
+      [410, 378, "Palabras que usás seguido", "Clientes, siglas, nombres: así la voz las entiende bien (ej. Netskope, Purview)."],
+      [350, 461, "Planificador", "Qué IA arma tu plan. Lo ves en el paso siguiente."]
+    ],
+    nota: "Más abajo: el planificador, lo normal para vos, cuántos minutos mirar, la presencia, programas que no cuentan como salto, el estado de la extensión del navegador y el detector de enfoque (siempre arranca prendido; mide de lunes a viernes)." },
+  { cap: "Configurar", t: "Qué IA arma tu plan", sub: "Ajustes → Planificador. Elegís el proveedor y lo probás.",
+    img: "panel_ajustes_ia",
+    html: "<table><tr><th>Proveedor</th><th>Costo y credencial</th></tr>" +
+      "<tr><td>Claude Code (por defecto)</td><td>Tu suscripción de Claude, sin costo extra</td></tr>" +
+      "<tr><td>API de Anthropic</td><td>API key, pago por uso</td></tr>" +
+      "<tr><td>Compatible OpenAI</td><td>OpenAI, OpenRouter, o un modelo local (Ollama, LM Studio) sin key</td></tr></table>" +
+      "<p>La API key se guarda en el Administrador de credenciales de Windows, nunca en <code>config.json</code>. Si la IA falla, el plan sale igual, en versión simple local.</p>",
+    hs: [
+      [458, 135, "Proveedor", "Claude Code, la API de Anthropic o cualquier servicio compatible con OpenAI."],
+      [439, 204, "Modelo", "El modelo que usa ese proveedor. Cada uno recuerda el suyo."],
+      [442, 243, "Servidor", "Solo para compatible OpenAI. Ollama en tu PC: http://localhost:11434/v1."],
+      [381, 282, "API key", "Se guarda en el Administrador de credenciales de Windows. Acá solo ves si hay una, nunca la key."],
+      [243, 354, "Probar conexión", "Un pedido mínimo: te dice si responde y cuánto tarda."],
+      [337, 416, "Para vos es normal", "Pocas ventanas (1,2), Intermedio (2,0), Muchas ventanas (3,5) saltos por minuto, o ajuste fino."],
+      [270, 505, "Mirar los últimos", "La ventana del enfoque “ahora”: 5, 10 o 15 minutos."],
+      [410, 560, "Presencia sin tocar nada", "Después de cuánto pregunta si estabas mirando o en una reunión."]
+    ] },
+  { cap: "Configurar", t: "Privacidad", sub: "Qué mira, qué nunca mira y dónde queda.",
+    img: "panel_privacidad",
+    hs: [
+      [420, 72, "Qué programa", "Solo el nombre del programa de adelante (ej. excel.exe) y cuántas veces cambiás."],
+      [420, 97, "Mic, cámara y sonido", "Si están en uso y qué programa los usa. Nunca lo que se dice."],
+      [420, 152, "CPU del programa", "Para no descontarte el rato en que Claude responde o algo compila."],
+      [420, 197, "Navegador", "Con la extensión: solo el tipo de sitio, nunca la dirección."],
+      [420, 236, "Planificador", "Lo único que sale: lo que le contás al planificador, hacia la IA que elegiste. Con un modelo local, ni eso."],
+      [420, 276, "Nunca", "Contenido de la pantalla, títulos de ventanas, lo que se dice o se ve. No usa la cámara."],
+      [255, 355, "Tus datos", "Abrí la carpeta o borralos. Se guarda solo en tu PC, por 12 semanas."]
+    ] },
+  { cap: "Configurar", t: "Listo", fin: true, ancho: true }
+];
+
+const $ = (s, r = document) => r.querySelector(s);
+let actual = 0, hsAct = -1;
+const vistos = new Set();
+
+function nav() {
+  const n = $("#nav");
+  n.innerHTML = "";
+  let cap = null;
+  PASOS.forEach((p, i) => {
+    if (p.cap !== cap) {
+      cap = p.cap;
+      const c = document.createElement("div");
+      c.className = "cap";
+      c.textContent = cap;
+      n.appendChild(c);
+    }
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="n">${i + 1}</span>${p.t}`;
+    b.className = (i === actual ? "act " : "") + (vistos.has(i) ? "visto" : "");
+    b.onclick = () => ir(i);
+    n.appendChild(b);
+  });
+}
+
+function imgHtml(nombre, zoom, hs) {
+  const [w, h] = TAM[nombre];
+  const z = zoom || 1;
+  let s = `<div class="marco" style="width:${Math.round(w * z)}px;max-width:100%"><img src="${IMG[nombre]}" alt="" style="width:100%">`;
+  (hs || []).forEach((p, i) => {
+    s += `<div class="hs" data-i="${i}" style="left:${(p[0] / w * 100).toFixed(2)}%;top:${(p[1] / h * 100).toFixed(2)}%">${i + 1}</div>`;
+  });
+  return s + "</div>";
+}
+
+function ir(i) {
+  actual = Math.max(0, Math.min(PASOS.length - 1, i));
+  hsAct = -1;
+  vistos.add(actual);
+  const p = PASOS[actual];
+  const m = $("#main");
+  let izq = "", der = "";
+  if (p.portada) {
+    m.innerHTML = portada();
+  } else if (p.sim) {
+    m.innerHTML = `<div class="paso ancho"><div class="texto"><h2>${p.t}</h2><p class="sub">${p.sub}</p>${simulador()}${pie()}</div></div>`;
+    iniciarSim();
+  } else if (p.nav) {
+    m.innerHTML = `<div class="paso ancho"><div class="texto"><h2>${p.t}</h2><p class="sub">${p.sub}</p>${navegador()}${pie()}</div></div>`;
+  } else if (p.base) {
+    m.innerHTML = `<div class="paso ancho"><div class="texto"><h2>${p.t}</h2><p class="sub">${p.sub}</p>${base()}${pie()}</div></div>`;
+  } else if (p.fin) {
+    m.innerHTML = `<div class="paso ancho"><div class="texto"><h2>Eso es Latido</h2><p class="sub">Un resumen para llevarte.</p>${fin()}${pie()}</div></div>`;
+  } else {
+    izq = p.imgs ? `<div class="doble">${p.imgs.map((n) => imgHtml(n, 1.25)).join("")}</div>` : imgHtml(p.img, p.zoom, p.hs);
+    const tieneHs = p.hs && p.hs.length;
+    der = `<div class="texto"><h2>${p.t}</h2><p class="sub">${p.sub || ""}</p>${p.html || ""}` +
+      (tieneHs ? `<div class="detalle" id="det"><div class="vacio">Tocá los puntos naranjas de la captura para ver qué es cada cosa.</div></div>` +
+        `<div class="lista-hs">${p.hs.map((h, k) => `<button data-i="${k}">${k + 1}. ${h[2]}</button>`).join("")}</div>` : "") +
+      (p.nota ? `<p class="pista" style="margin-top:12px">${p.nota}</p>` : "") +
+      (p.voz ? probadorVoz() : "") + pie() + `</div>`;
+    m.innerHTML = `<div class="paso"><div class="escena">${izq}</div>${der}</div>`;
+    m.querySelectorAll(".hs, .lista-hs button").forEach((e) => e.onclick = () => verHs(+e.dataset.i));
+    if (p.voz) iniciarVoz();
+  }
+  $("#ant") && ($("#ant").onclick = () => ir(actual - 1));
+  $("#sig") && ($("#sig").onclick = () => siguiente());
+  $("#barra").style.width = ((actual + 1) / PASOS.length * 100) + "%";
+  $("#cuenta").textContent = `${actual + 1} / ${PASOS.length}`;
+  m.scrollTop = 0;
+  nav();
+}
+
+function verHs(i) {
+  const p = PASOS[actual];
+  hsAct = i;
+  const h = p.hs[i];
+  $("#det").innerHTML = `<h3>${i + 1}. ${h[2]}</h3><div>${h[3]}</div>`;
+  document.querySelectorAll(".hs").forEach((e) => {
+    e.classList.toggle("act", +e.dataset.i === i);
+    if (+e.dataset.i === i) e.classList.add("visto");
+  });
+  document.querySelectorAll(".lista-hs button").forEach((e) => e.classList.toggle("act", +e.dataset.i === i));
+}
+
+function siguiente() {
+  const p = PASOS[actual];
+  if (p.hs && p.hs.length && hsAct < p.hs.length - 1) return verHs(hsAct + 1);
+  ir(actual + 1);
+}
+
+function pie() {
+  const p = PASOS[actual];
+  const quedan = p.hs && p.hs.length;
+  return `<div class="pie"><button class="btn" id="ant" ${actual === 0 ? "disabled" : ""}>← Anterior</button>` +
+    `<button class="btn prim" id="sig" ${actual === PASOS.length - 1 ? "disabled" : ""}>Siguiente →</button></div>` +
+    `<p class="pista" style="margin-top:8px">Teclado: <kbd>→</kbd> recorre los puntos y avanza · <kbd>←</kbd> vuelve.${quedan ? "" : ""}</p>`;
+}
+
+function portada() {
+  return `<div class="portada"><div>${imgHtml("columna", 1.35)}</div><div class="texto">
+    <p class="big">Tus tareas con reloj, <span style="color:var(--clawd)">al costado de la pantalla</span>.</p>
+    <p class="sub" style="font-size:16px">Latido es una columna chiquita: cada círculo es una tarea con su tiempo, le hablás para manejarla y el personaje te dice cómo viene tu enfoque. Todo corre en tu PC.</p>
+    <div class="tarjetas">
+      <div><b>Tareas con tiempo</b><span>Estimás, corre el reloj, te avisa cuando se cumple.</span></div>
+      <div><b>Le hablás</b><span>Ctrl+J y decís “revisar mails 20 minutos”. Voz local.</span></div>
+      <div><b>Planifica con IA</b><span>Le contás el día y te arma el plan con horarios. Claude, otra IA o una local.</span></div>
+      <div><b>Mide tu enfoque</b><span>Cuánto saltás entre programas, contra lo normal para vos.</span></div>
+      <div><b>En qué se fue el día</b><span>Tiempo real por programa y tipo de trabajo.</span></div>
+      <div><b>Privado</b><span>Nunca mira contenido ni títulos. Nada sale de tu PC.</span></div>
+    </div>
+    <p class="pista" style="margin-top:16px">${PASOS.length} pasos, unos 5 minutos. Las capturas son de la app real, con datos de ejemplo.</p>
+    <div class="pie"><button class="btn prim" id="sig">Empezar el recorrido →</button></div></div></div>`;
+}
+
+// ---------- probador de voz: misma lógica que voz.py (versión simplificada)
+function norm(s) {
+  return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[¿?¡!.,;:]/g, " ").replace(/\s+/g, " ").trim();
+}
+const EMPEZAR = "(?:empezar|empeza|empiezo|arrancar|arranca|arranco|comenzar|comienzo|seguir con|sigo con|retomar|retomo|reanudar)";
+const PAUSAR = "(?:pausar|pausa|pauso|parar|para|frenar|frena|freno|detener)";
+const TERMINAR = "(?:termine|terminar|termina|termino|finalice|finalizar|complete|completar|cerrar|cerre|listo con|listo)";
+function duracion(n) {
+  let m = n.match(/(\d+(?:[.,]\d+)?)\s*(?:h|hs|hora|horas)\b(?:\s*y\s*(\d+)\s*(?:min|minutos)?)?/);
+  if (m) return Math.round(parseFloat(m[1].replace(",", ".")) * 60 + (m[2] ? +m[2] : 0));
+  if (/\bhora y media\b/.test(n)) return 90;
+  if (/\bmedia hora\b/.test(n)) return 30;
+  if (/\buna hora\b/.test(n)) return 60;
+  m = n.match(/(\d+)\s*(?:min|mins|minutos|minuto)\b/);
+  return m ? +m[1] : null;
+}
+function hora(n) {
+  const m = n.match(/\ba las (\d{1,2})(?::(\d{2}))?\b/);
+  return m ? `${m[1].padStart(2, "0")}:${m[2] || "00"}` : null;
+}
+function interpretar(texto) {
+  const n = norm(texto);
+  if (!n) return ["nada", "No dijiste nada."];
+  if (/^(?:eh|em|este|bueno|nada|ok|dale|mmm|ah|o sea)(?:\s+(?:eh|em|este|bueno|nada|ok|dale|mmm|ah))*$/.test(n)) return ["nada", "Lo tomo como ruido: no hago nada."];
+  if (/\b(?:resumen|como vengo|como voy hoy|que hice|como me fue)\b/.test(n)) return ["resumen", "Abro la línea de tiempo del día."];
+  if (/\bhistorial\b/.test(n)) return ["historial", "Abro la carpeta del historial."];
+  if (/\b(?:que tengo|que me queda|que sigue|que hay|mi agenda|lo que tengo|pendientes)\b/.test(n)) return ["agenda", "Te digo qué tenés: en curso, en pausa y lo planificado con su hora."];
+  if (/\b(?:planific\w*|organiz\w* (?:el|mi) dia|arm\w* (?:el|mi) dia|plan del dia)\b/.test(n)) return ["planificar", "Abro “Planificar el día” con lo que dijiste, y la IA arma el plan."];
+  if (new RegExp(PAUSAR + "\\s+(?:todo|todas|todas las tareas)\\b").test(n)) return ["pausar todo", "Pauso todas las tareas en curso."];
+  let m = n.match(new RegExp("^(?:ya\\s+)?" + TERMINAR + "\\s+(?:con\\s+)?(.+)$")) || n.match(/^(.+?)\s+(?:esta\s+)?(?:terminad[ao]|lista|listo|hecha|hecho)$/);
+  if (m) return ["terminar", `Busco la tarea que se parezca a «${m[1].replace(/^(?:la|el|los|las)\s+(?:de\s+)?/, "")}» y la marco hecha. Si no existe, te ofrezco crearla o anotarla como hecha.`];
+  m = n.match(new RegExp("^" + PAUSAR + "\\s+(?:con\\s+)?(.+)$"));
+  if (m) return ["pausar", `Pauso la tarea que se parezca a «${m[1].replace(/^(?:la|el|los|las)\s+(?:de\s+)?/, "")}».`];
+  m = n.match(new RegExp("^(?:ahora\\s+)?" + EMPEZAR + "\\s+(?:con\\s+)?(.+)$"));
+  if (m) return ["empezar", `Empiezo la tarea que se parezca a «${m[1].replace(/^(?:la|el|los|las)\s+(?:de\s+)?/, "")}» y pauso las demás (con opción a “Seguir con las dos”).`];
+  const min = duracion(n), h = hora(n);
+  const despues = /\b(?:para despues|mas tarde|luego|manana)\b/.test(n);
+  let t = texto.replace(/\b(?:a las \d{1,2}(?::\d{2})?|\d+(?:[.,]\d+)?\s*(?:h|hs|horas?|min|mins|minutos?)(?:\s*y\s*\d+\s*(?:min|minutos)?)?|hora y media|media hora|una hora|para despu[eé]s|m[aá]s tarde|luego|ahora mismo|ya mismo)\b/gi, "")
+    .replace(/^\s*(?:quiero|necesito|tengo que|voy a|hay que)?\s*(?:hacer|crear|agregar|anotar|sumar)?\s*(?:una\s+)?(?:nueva\s+tarea|tarea\s+nueva|tarea)?\s*:?\s*/i, "")
+    .replace(/\s+/g, " ").replace(/^(?:de|que|para)\s+/i, "").trim().replace(/[ ,.;]+$/, "");
+  t = t ? t[0].toUpperCase() + t.slice(1) : "(sin nombre)";
+  const empieza = !(despues || h);
+  return ["nueva", `Creo la tarea «${t}»` + (min ? ` de ${min} min` : " de 30 min (si no decís el tiempo, uso 30)") +
+    (h ? `, planificada para las ${h}` : "") + (empieza ? " y la empiezo." : (h ? "." : ", planificada para después.")) + " Te doy un botón para Deshacer."];
+}
+function probadorVoz() {
+  const ej = ["revisar mails 20 minutos", "reunión con Juan a las 16", "empezar el informe", "pausar todo",
+              "terminé los mails", "qué tengo", "resumen", "planificar el día: a las 9:30 la daily", "eh bueno nada"];
+  return `<div class="voz"><b>Probá qué entendería</b><p class="pista" style="margin:2px 0 8px">Escribí una frase como si se la dijeras. Es la misma lógica que usa Latido, simplificada.</p>
+    <input id="frase" placeholder="Ej.: armar el informe DLP hora y media" autocomplete="off">
+    <div class="ejemplos">${ej.map((e) => `<button>${e}</button>`).join("")}</div>
+    <div class="res-voz" id="resvoz"><span class="pista">Acá aparece lo que haría.</span></div></div>`;
+}
+function iniciarVoz() {
+  const i = $("#frase"), r = $("#resvoz");
+  const ver = () => {
+    if (!i.value.trim()) { r.innerHTML = `<span class="pista">Acá aparece lo que haría.</span>`; return; }
+    const [a, d] = interpretar(i.value);
+    r.innerHTML = `<span class="acc">${a}</span> · ${d}`;
+  };
+  i.oninput = ver;
+  i.onkeydown = (e) => e.stopPropagation();
+  document.querySelectorAll(".ejemplos button").forEach((b) => b.onclick = () => { i.value = b.textContent; ver(); });
+}
+
+// ---------- simulador de tiempo
+const COL = { activo: "#4f8cff", duda: "#5a6180", reunion: "#2ec4b6", mirando: "#a66bff", no: "#3a2630" };
+const CASOS = {
+  usando: { n: "Escribís en Excel", tramos: [["activo", 100, "teclado y mouse"]], v: "<span class='chip ok'>Cuenta todo</span> Uso normal: cada segundo con teclado o mouse suma a Excel." },
+  leyendo: { n: "Leés 2 min y volvés a tocar", tramos: [["activo", 15, "tocás"], ["duda", 55, "en duda (leyendo)"], ["activo", 30, "volvés a tocar"]],
+             v: "<span class='chip ok'>Cuenta todo</span> Desde los 15 s sin tocar nada el tiempo queda <i>en duda</i>. Cuando volvés a tocar algo, se confirma: estabas leyendo." },
+  teFuiste: { n: "Dejás la app abierta y te vas", tramos: [["activo", 15, "tocás"], ["duda", 25, "en duda"], ["no", 60, "ausente: no cuenta"]],
+              v: "<span class='chip no'>No cuenta</span> A los 2 min sin tocar nada y sin señales, Latido entiende que te fuiste. El rato en duda <b>se descarta</b>: una app abierta que no usás no suma." },
+  video: { n: "Mirás un video sin tocar nada", tramos: [["activo", 15, "tocás"], ["mirando", 85, "mirando (hay sonido)"]],
+           v: "<span class='chip mir'>Cuenta como mirando</span> Hay sonido o video en ese programa (o pantalla completa). Si dura más de 20 min, te pregunta “¿Lo estabas mirando?”." },
+  claude: { n: "Claude trabaja mientras esperás", tramos: [["activo", 15, "le pedís algo"], ["mirando", 70, "programa trabajando (CPU)"], ["activo", 15, "volvés"]],
+            v: "<span class='chip mir'>Cuenta como mirando</span> Claude (o algo que compila) está usando CPU sin que toques nada: no te lo descuenta. Se mide la CPU del programa y de lo que lanzó; en los navegadores no se usa esta señal." },
+  reunion: { n: "Reunión de Teams, escribiendo notas", tramos: [["reunion", 100, "reunión (mic en uso)"]],
+              v: "<span class='chip reu'>Cuenta como reunión</span> El micrófono o la cámara están en uso por otro programa: aunque escribas, es tiempo de reunión. El mic de Latido (dictado) no cuenta." },
+  bloqueada: { n: "Bloqueás la pantalla", tramos: [["activo", 20, "tocás"], ["no", 80, "pantalla bloqueada"]],
+               v: "<span class='chip no'>No cuenta</span> Pantalla bloqueada = ausente, sin dudas." }
+};
+function simulador() {
+  return `<div class="sim"><div class="esc">${Object.entries(CASOS).map(([k, c]) => `<button data-k="${k}">${c.n}</button>`).join("")}</div>
+    <div class="linea" id="linea"></div><div class="eje"><span>0</span><span>sin tocar nada →</span><span>~2 min</span></div>
+    <div class="ref"><span><i style="background:${COL.activo}"></i>activo</span><span><i style="background:${COL.duda}"></i>en duda</span>
+    <span><i style="background:${COL.mirando}"></i>mirando</span><span><i style="background:${COL.reunion}"></i>reunión</span><span><i style="background:${COL.no}"></i>no cuenta</span></div>
+    <div class="veredicto" id="ver"></div></div>
+    <table style="margin-top:18px"><tr><th>Señal</th><th>De dónde sale</th></tr>
+    <tr><td>Teclado / mouse</td><td>Cuántos segundos pasaron desde que tocaste algo (Windows).</td></tr>
+    <tr><td>Reunión</td><td>Micrófono o cámara en uso, y por qué programa (registro de privacidad de Windows).</td></tr>
+    <tr><td>Mirando</td><td>Sonido saliendo de ese programa, video en reproducción, pantalla completa, o el programa usando CPU.</td></tr>
+    <tr><td>Ausente</td><td>Pantalla bloqueada, o 2 min sin tocar nada y sin ninguna señal.</td></tr></table>`;
+}
+function iniciarSim() {
+  const ver = (k) => {
+    const c = CASOS[k];
+    $("#linea").innerHTML = c.tramos.map(([t, f, txt]) =>
+      `<div style="flex:${f};background:${COL[t]};color:${t === "no" ? "#ff9a94" : t === "duda" ? "#dfe3f0" : "#0f1118"}">${txt}</div>`).join("");
+    $("#ver").innerHTML = c.v;
+    document.querySelectorAll(".esc button").forEach((b) => b.classList.toggle("act", b.dataset.k === k));
+  };
+  document.querySelectorAll(".esc button").forEach((b) => b.onclick = () => ver(b.dataset.k));
+  ver("teFuiste");
+}
+
+function navegador() {
+  const cats = [["Trabajo", "SharePoint, Office, GitHub, Jira, ServiceNow, Azure, Netskope", "Producción"],
+                ["IA", "Claude, ChatGPT, Gemini, Copilot, Perplexity", "Producción"],
+                ["Correo y chat", "Outlook web, Teams web, Gmail, WhatsApp web", "Comunicación"],
+                ["Búsqueda y docs", "Google, Learn, Stack Overflow, Wikipedia", "Navegación"],
+                ["Video", "YouTube, Netflix, Twitch", "Otros"], ["Redes", "LinkedIn, X, Instagram, Reddit", "Otros"],
+                ["Noticias", "Clarín, La Nación, Infobae, BBC", "Otros"], ["Compras", "Mercado Libre, Amazon", "Otros"],
+                ["Otros sitios", "Todo lo que no está en la lista", "Navegación"]];
+  return `<p>Sin extensión, Edge cuenta como un solo programa (“Edge 58 min”) y no se sabe si fue trabajo o YouTube. Con la extensión se parte en <b>Edge · Trabajo</b>, <b>Edge · IA</b>, <b>Edge · Video</b>…</p>
+    <div class="flujo"><div>Pestaña activa<br><span class="pista">sharepoint.com/…</span></div><div class="flecha">→</div>
+    <div>La extensión, <b>adentro del navegador</b>, la convierte en categoría</div><div class="flecha">→</div>
+    <div>Manda solo <code>{nav: "edge", cat: "trabajo"}</code><br><span class="pista">a 127.0.0.1, dentro de tu PC</span></div><div class="flecha">→</div>
+    <div>Latido suma el tiempo a “Edge · Trabajo”</div></div>
+    <div class="cat-grid">${cats.map(([c, e, t]) => `<div><b>${c}</b><span>${e}</span><br><span style="color:var(--txt2)">→ ${t}</span></div>`).join("")}</div>
+    <h3 style="margin:18px 0 6px">Instalarla (2 minutos)</h3>
+    <ol style="margin:0 0 10px;padding-left:20px">
+      <li>Ajustes → Navegador → <b>Cómo sumar la extensión</b>: abre la carpeta <code>latido\\extension_navegador</code>.</li>
+      <li>En Edge: <code>edge://extensions</code> → prendé <b>Modo de desarrollador</b>.</li>
+      <li><b>Cargar desempaquetada</b> → elegí esa carpeta.</li>
+      <li>En Ajustes aparece “● Extensión conectada (Edge)”.</li></ol>
+    <p class="pista">La dirección, el dominio y el título nunca salen del navegador. En InPrivate no manda nada. Para sumar sitios del cliente: Opciones de la extensión → <code>dominio = trabajo</code>.</p>`;
+}
+
+function base() {
+  return `<div class="flujo"><div><b>1. Mide</b><br>Tus primeras 25 h de uso (lun a vie), sin juzgar. El personaje no cambia de color.</div><div class="flecha">→</div>
+    <div><b>2. Calcula tu normal</b><br>Cuántos saltos entre programas por minuto son normales para vos.</div><div class="flecha">→</div>
+    <div><b>3. Prende los colores</b><br>Verde / ámbar / rojo, relativos a tu normal.</div><div class="flecha">→</div>
+    <div><b>4. Cada lunes</b><br>Informe de la semana + una meta chica y alcanzable.</div></div>
+    <p>Alguien de soporte salta mucho más que alguien que programa, y está bien. Por eso no hay un número “correcto”: hay <b>lo normal para vos</b>.</p>
+    <table><tr><th>Perfil</th><th>Saltos por minuto</th><th>Para</th></tr>
+    <tr><td>Pocas ventanas</td><td>1,2</td><td>Programar, escribir, analizar datos</td></tr>
+    <tr><td>Intermedio</td><td>2,0</td><td>Trabajo de oficina típico</td></tr>
+    <tr><td>Muchas ventanas</td><td>3,5</td><td>Soporte, coordinación, consultoría</td></tr></table>
+    <p class="pista">¿No querés esperar 25 h? En Enfoque: “Usar un perfil y ver colores ya”. Un <b>salto</b> es cambiar de programa y quedarte al menos 2 s (un vistazo no cuenta). Los programas que marcás en “No cuentan como salto” tampoco suman.</p>`;
+}
+
+function fin() {
+  return `<div class="tarjetas">
+    <div><b>Ctrl+J</b><span>Mantené y hablá: crear, empezar, pausar, terminar, “qué tengo”, “resumen”.</span></div>
+    <div><b>Ctrl+Alt+N</b><span>Nueva tarea con el micrófono abierto.</span></div>
+    <div><b>Ctrl+Alt+P</b><span>Planificar el día con la IA que elegiste.</span></div>
+    <div><b>Mouse en la columna</b><span>Nombres y botones ▶ ❚❚ ✓.</span></div>
+    <div><b>Click derecho en Clawd</b><span>Menú general y el panel.</span></div>
+    <div><b>Color de Clawd</b><span>Verde enfocado · ámbar saltando · rojo disperso · gris ausente.</span></div></div>
+    <p style="margin-top:18px">La documentación completa está en <code>latido\\DOCUMENTACION.md</code>. Tus datos: <code>latido\\datos</code>, <code>enfoque</code> e <code>historial</code>, todo en tu PC.</p>`;
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight") siguiente();
+  if (e.key === "ArrowLeft") ir(actual - 1);
+});
+ir(0);
+document.addEventListener("click", (e) => { if (e.target.id === "sig" && PASOS[actual].portada) ir(1); }, true);
+</script>
+</body>
+</html>

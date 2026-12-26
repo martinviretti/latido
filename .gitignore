@@ -24,3 +24,12 @@ docs/*.finalize*.json
 docs/*.delivery.json
 pruebas/capturas/
 herramientas/diseno/node_modules/
+
+# --- empaquetado (PyInstaller e instalador)
+herramientas/empaquetar/build/
+herramientas/empaquetar/dist/
+herramientas/empaquetar/salida/
+herramientas/empaquetar/build.log
+
+# --- notas de trabajo para Martín (no van al repo público)
+docs/PREGUNTAS.md

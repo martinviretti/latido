@@ -35,8 +35,9 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QFr
                                QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QScrollArea, QCheckBox, QSlider, QSpinBox, QTextEdit, QTimeEdit, QToolTip, QVBoxLayout,
                                QWidget)
 
-BASE = Path(__file__).resolve().parent
-sys.path.insert(0, str(BASE))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import rutas as R  # dónde vive cada cosa: código, instalado o pruebas
+BASE = R.APP
 try:  # la voz es opcional: si algo falta, Latido anda igual sin micrófono
     import voz as VOZ
     VOZ_ERROR = ""
@@ -53,12 +54,12 @@ try:  # categoría del sitio en Edge/Chrome (con la extensión de extension_nave
     import navegador as NAV
 except Exception:
     NAV = None
-# LATIDO_DATOS permite probar con una carpeta aparte sin tocar los datos reales
-DATA = Path(os.environ["LATIDO_DATOS"]) if os.environ.get("LATIDO_DATOS") else BASE / "datos"
-CFG_PATH = DATA.parent / "config.json" if os.environ.get("LATIDO_DATOS") else BASE / "config.json"
-HIST = DATA.parent / "historial" if os.environ.get("LATIDO_DATOS") else BASE / "historial"
+# LATIDO_DATOS permite probar con una carpeta aparte sin tocar los datos reales (ver rutas.py)
+DATA = R.DATOS
+CFG_PATH = R.CONFIG
+HIST = R.HISTORIAL
 ICONO = BASE / "icono.ico"
-LOG = (DATA.parent if os.environ.get("LATIDO_DATOS") else BASE) / "latido.log"
+LOG = R.LOG
 
 # ------------------------------------------------------------------ paleta
 BG = "#15171c"
@@ -2890,7 +2891,7 @@ class Resumen(Tarjeta):
 
 # ------------------------------------------------------------------ control
 # ------------------------------------------------------------------ sonidos
-SONIDOS = BASE / "sonidos"
+SONIDOS = R.SONIDOS
 VERSION_SONIDOS = "2"
 
 
@@ -2925,7 +2926,7 @@ def crear_sonidos():
         "toca": mezclar(nota(784, 0.8, 3.5, campana=True), nota(622, 1.3, 2.8, campana=True)),
         "error": mezclar(nota(247, 0.12, 12), nota(220, 0.22, 10)),
     }
-    SONIDOS.mkdir(exist_ok=True)
+    SONIDOS.mkdir(parents=True, exist_ok=True)
     for nombre, y in sonidos.items():
         with wave.open(str(SONIDOS / f"{nombre}.wav"), "wb") as w:
             w.setnchannels(1)
@@ -4518,7 +4519,7 @@ class Control:
                 self.navegador = NAV.Receptor(0 if os.environ.get("LATIDO_DATOS") else NAV.PUERTO)
                 if self.navegador.error:
                     registro("navegador: no pude escuchar a la extensión:", self.navegador.error)
-            self.enfoque = ENF.Enfoque(DATA.parent / "enfoque", ec["normal"], ec["ventana"],
+            self.enfoque = ENF.Enfoque(R.ENFOQUE, ec["normal"], ec["ventana"],
                                        ec["ignorar"], propio_pid=os.getpid(),
                                        pregunta_mirando=ec["preg_mirando"],
                                        pregunta_reunion=ec["preg_reunion"], presencia=pres,
@@ -5302,12 +5303,10 @@ class Control:
         """Cierra Latido y lo vuelve a abrir (el estilo se aplica al arrancar).
         Un proceso chiquito espera a que este termine (por el candado de instancia única) y lo relanza."""
         import subprocess
-        codigo = ("import ctypes, subprocess, sys; k = ctypes.windll.kernel32; "
-                  f"h = k.OpenProcess(0x00100000, False, {os.getpid()}); "
-                  "h and k.WaitForSingleObject(h, 30000); "
-                  f"subprocess.Popen([sys.executable, {str(Path(__file__).resolve())!r}], cwd={str(BASE)!r})")
         try:
-            subprocess.Popen([sys.executable, "-c", codigo], cwd=str(BASE), creationflags=0x08000000)
+            # el ayudante es el mismo Latido con --relanzar: así anda igual instalado (Latido.exe)
+            subprocess.Popen(R.comando_propio("--relanzar", str(os.getpid())), cwd=str(R.USUARIO),
+                             creationflags=0x08000000)
         except Exception as e:
             registro("reinicio fallo:", e)
         self.salir()
@@ -5358,7 +5357,7 @@ class Control:
 
 def crear_icono():
     marca = BASE / "icono.v3"  # v3: solo el bichito de Claude Code, fondo transparente
-    if ICONO.exists() and marca.exists():
+    if R.CONGELADO or (ICONO.exists() and marca.exists()):
         return
     try:
         px = QPixmap(256, 256)
@@ -5386,7 +5385,32 @@ def registro(*partes):
         pass
 
 
+def relanzar(pid):
+    """Espera a que termine el Latido que pidió reiniciarse y abre uno nuevo."""
+    import subprocess
+    k = ctypes.windll.kernel32
+    h = k.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+    if h:
+        k.WaitForSingleObject(h, 30000)
+    subprocess.Popen(R.comando_propio(), cwd=str(R.USUARIO))
+
+
 def main():
+    if "--servidor" in sys.argv:  # instalado, el motor de voz es el mismo Latido.exe
+        # proceso oculto: si algo falla, se cierra en silencio (Latido muestra "voz no disponible")
+        try:
+            if VOZ is not None:
+                VOZ.servidor()
+        except BaseException:
+            pass
+        os._exit(0)
+    if "--relanzar" in sys.argv:
+        try:
+            relanzar(int(sys.argv[sys.argv.index("--relanzar") + 1]))
+        except (ValueError, IndexError):
+            pass
+        return
+    R.preparar()
     kernel32 = ctypes.windll.kernel32
     kernel32.CreateMutexW(None, False, "Local\\Latido_unica_instancia")
     if kernel32.GetLastError() == 183:  # ya está abierta

@@ -43,6 +43,7 @@ Nunca lee el contenido de la pantalla, los títulos de las ventanas ni lo que se
 | `navegador.py` | Recibe la categoría de la extensión (127.0.0.1) |
 | `voz.py` | Dictado local (Whisper/OpenVINO, en un proceso aparte: `voz.py --servidor`) y planificador |
 | `ia.py` | Proveedores de IA del planificador (Claude Code, API de Anthropic, compatible OpenAI) y API keys |
+| `rutas.py` | Dónde guarda cada cosa: junto al código, en `%LOCALAPPDATA%\Latido` si está instalado, o en una carpeta temporal en las pruebas |
 | `extension_navegador/` | Extensión opcional para Edge/Chrome |
 | `docs/recorrido.html` | Recorrido interactivo |
 | `docs/diseno.html` | El resumen de diseño para recorrer: diagramas paso a paso y nombres de código que llevan a su línea. Se genera desde `resumen_diseno.md` con `herramientas/diseno/gen_diseno.mjs` |
@@ -70,6 +71,7 @@ Corre Latido offscreen con datos de ejemplo en una carpeta temporal, sin tocar t
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_nav.py
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_ia.py
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_actividad.py
+& "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_rutas.py
 node pruebas\test_ext.js extension_navegador\background.js
 ```
 

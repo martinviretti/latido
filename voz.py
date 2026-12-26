@@ -27,8 +27,10 @@ from PySide6.QtCore import QObject, Signal
 
 import ia as IA
 
-BASE = Path(__file__).resolve().parent
-MODELOS = BASE / "modelos"
+import rutas as R
+
+BASE = R.APP
+MODELOS = R.MODELOS
 MODELO = "whisper-small-fp16-ov"
 SR = 16000
 VOCAB = ("Tareas del día de trabajo: daily, reunión, mails, informe, DLP, Netskope, Purview, "
@@ -86,9 +88,10 @@ class Voz(QObject):
             __import__("sounddevice")
         except Exception:
             pass
-        cmd = [sys.executable, str(BASE / "voz.py"), "--servidor", "--padre", str(os.getpid())]
+        padre = ["--servidor", "--padre", str(os.getpid())]
+        cmd = R.comando_propio(*padre) if R.CONGELADO else [sys.executable, str(BASE / "voz.py"), *padre]
         try:
-            self._proc = subprocess.Popen(cmd, cwd=str(BASE), stdin=subprocess.PIPE,
+            self._proc = subprocess.Popen(cmd, cwd=str(R.USUARIO), stdin=subprocess.PIPE,
                                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                           creationflags=SIN_VENTANA | PRIORIDAD_BAJA)
         except Exception as e:
@@ -612,7 +615,7 @@ class _Motor:
         ultimo = None
         for dev in ("NPU", "GPU", "CPU"):
             try:
-                pipe = og.WhisperPipeline(str(ruta), dev, CACHE_DIR=str(MODELOS / "cache"))
+                pipe = og.WhisperPipeline(str(ruta), dev, CACHE_DIR=str(R.CACHE_MODELOS))
                 pipe.generate(np.zeros(SR // 2, np.float32).tolist(),
                               language="<|es|>", task="transcribe")  # calentar
                 self.pipe, self.dev = pipe, dev

@@ -15,6 +15,7 @@ def preparar(estilo="actual", screens=None, cfg_extra=None):
     cfg.update(cfg_extra or {})
     (raiz / "config.json").write_text(json.dumps(cfg), "utf-8")
     os.environ["LATIDO_DATOS"] = str(raiz / "datos")
+    sys.modules.pop("rutas", None)  # rutas.py calcula las carpetas al importarse: que lea esta raíz
     if screens is not None and "QT_QPA_PLATFORM" not in os.environ:
         conf = AQUI / "pantallas.json"
         conf.write_text(json.dumps({"screens": screens}), "utf-8")

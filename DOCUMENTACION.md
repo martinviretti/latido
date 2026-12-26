@@ -50,7 +50,7 @@ Es lo que ves siempre, abajo a la derecha. **Cada círculo es una tarea.** Abajo
 | **Ctrl+Alt+N** | Nueva tarea con el micrófono ya abierto. |
 | **Ctrl+Alt+P** | Planificar el día hablando. |
 
-La voz se transcribe **en tu PC** con Whisper, usando la NPU de la notebook si hay, y si no la GPU o la CPU. El audio nunca sale de la máquina. El motor de voz corre en un **proceso aparte** (`voz.py --servidor`, con prioridad baja), así la transcripción no traba la columna.
+La voz se transcribe **en tu PC** con Whisper, usando la NPU de la notebook si hay, y si no la GPU o la CPU. El audio nunca sale de la máquina. El motor de voz corre en un **proceso aparte** (`voz.py --servidor`, o `Latido.exe --servidor` si está instalado, con prioridad baja), así la transcripción no traba la columna.
 
 **Qué le podés decir** (se interpreta localmente, al instante):
 
@@ -260,15 +260,16 @@ Cada persona salta distinto entre programas. Alguien de soporte salta mucho más
 
 **Lo que nunca mira:** el contenido de la pantalla, los títulos de las ventanas, lo que se dice o lo que se ve. No usa la cámara.
 
-**Dónde queda todo** (en tu PC, nada sale de ahí):
+**Dónde queda todo** (en tu PC, nada sale de ahí). Con Latido instalado, en `%LOCALAPPDATA%\Latido\`. Si lo corrés desde el código, en la misma carpeta del código. Lo decide `rutas.py`.
 
 | Carpeta | Qué hay |
 |---|---|
-| `latido\datos\` | Tus tareas del día. |
-| `latido\enfoque\` | Segundos de uso y saltos por minuto, minutos por programa (se borran a las 12 semanas). |
-| `latido\historial\` | Un `.md` por día y un informe `.md` por semana. |
-| `latido\config.json` | Tus ajustes. |
-| `latido\latido.log` | Registro técnico (errores, arranques). |
+| `datos\` | Tus tareas del día. |
+| `enfoque\` | Segundos de uso y saltos por minuto, minutos por programa (se borran a las 12 semanas). |
+| `historial\` | Un `.md` por día y un informe `.md` por semana. |
+| `config.json` | Tus ajustes. |
+| `latido.log` | Registro técnico (errores, arranques). |
+| `sonidos\`, `cache-voz\` | Se generan solos la primera vez: los sonidos de aviso y el caché del modelo de voz. |
 
 La extensión del navegador habla con Latido por `127.0.0.1:47615`, solo dentro de tu PC. Le manda únicamente `{navegador, categoría}`. En InPrivate no manda nada.
 
@@ -284,10 +285,11 @@ La extensión del navegador habla con Latido por `127.0.0.1:47615`, solo dentro 
 | `navegador.py` | Recibe la categoría de la extensión del navegador. |
 | `voz.py` | Dictado local con Whisper y planificador (arma el pedido y valida el plan). |
 | `ia.py` | Proveedores de IA del planificador y guardado de la API key. |
+| `rutas.py` | Dónde va cada cosa: desde el código, instalado (`%LOCALAPPDATA%\Latido`) o en pruebas (`LATIDO_DATOS`). |
 | `extension_navegador\` | La extensión opcional para Edge/Chrome. |
 | `docs\` | El recorrido interactivo (`recorrido.html`), el resumen de diseño (`resumen_diseno.md`) y su versión para recorrer (`diseno.html`, que usa `vendor\mermaid.min.js`). |
 | `herramientas\` | Generador del recorrido (`recorrido\`) y `reiniciar_latido.ps1`. |
-| `pruebas\` | Pruebas (`test_nav.py`, `test_ia.py`, `test_actividad.py`, `test_ext.js`). |
+| `pruebas\` | Pruebas (`test_nav.py`, `test_ia.py`, `test_actividad.py`, `test_rutas.py`, `test_ext.js`). |
 | `requirements.txt` | Paquetes de Python que necesita. |
 | `modelos\`, `sonidos\` | Modelo de voz (y el caché que arma OpenVINO) y sonidos. Se generan o se bajan en tu PC, no se suben. |
 

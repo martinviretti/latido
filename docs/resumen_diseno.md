@@ -246,6 +246,7 @@ D1, D2, D3, D4 | Todo se guarda en la PC: tareas, enfoque, historial y ajustes.
 | `ia.py` | 387 | Proveedores con la misma interfaz `generar(sistema, mensaje) -> texto`. Elige el `claude.exe` más nuevo. Guarda las API keys en el Administrador de credenciales | Solo biblioteca estándar (urllib, subprocess, ctypes) |
 | `enfoque.py` | 946 | Muestrea el programa de adelante cada segundo: saltos, tiempo por programa y tipo, "en duda", bloques de foco, línea base, informe semanal, metas | ctypes (user32/kernel32), `presencia`, `navegador` (opcional) |
 | `presencia.py` | 292 | Sin input: decide reunión / mirando / ausente. Las señales caras se leen en un hilo cada 5 s | winreg, ctypes, pycaw + comtypes, winrt (medios), psutil (CPU) |
+| `rutas.py` | 60 | Decide dónde va cada cosa: código, instalado (`%LOCALAPPDATA%\Latido`) o pruebas (`LATIDO_DATOS`). Cómo relanzar Latido o su motor de voz en otro proceso | Solo biblioteca estándar |
 | `navegador.py` | 111 | Servidor HTTP mínimo en `127.0.0.1:47615`: recibe `{nav, cat}`, lo valida y guarda la última categoría por navegador | Solo biblioteca estándar (http.server) |
 | `extension_navegador/` | 127 + 23 | MV3: mapea el dominio a una categoría **dentro del navegador** y manda solo la categoría. Opciones para dominios propios | APIs `tabs`, `alarms`, `storage` del navegador |
 
@@ -363,6 +364,8 @@ sequenceDiagram
 Defensas del receptor: solo escucha en `127.0.0.1`; rechaza `OPTIONS` (sin CORS) y los pedidos sin `X-Latido: 1` o con `Origin` de una web; cuerpo de 512 bytes como máximo; categorías de una lista cerrada. En incógnito la extensión no manda nada.
 
 ## 2.7 Datos en disco
+
+Las rutas salen de `rutas.py`. Instalado, todo va a `%LOCALAPPDATA%\Latido` y la carpeta del programa no se toca. Desde el código, junto al código. En pruebas, al padre de `LATIDO_DATOS`.
 
 | Ruta | Contenido | Lo escribe |
 |---|---|---|

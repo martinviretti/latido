@@ -52,7 +52,7 @@ Es lo que ves siempre, abajo a la derecha. **Cada círculo es una tarea.** Abajo
 
 La voz se transcribe **en tu PC** con Whisper, usando la NPU de la notebook si hay, y si no la GPU o la CPU. El audio nunca sale de la máquina. El motor de voz corre en un **proceso aparte** (`voz.py --servidor`, o `Latido.exe --servidor` si está instalado, con prioridad baja), así la transcripción no traba la columna.
 
-**Qué le podés decir** (se interpreta localmente, al instante):
+**Qué le podés decir** (se interpreta localmente, al instante). En inglés entiende lo mismo: "check emails 20 minutes", "standup at nine thirty", "start the report", "pause everything", "I finished the report", "what's left", "plan my day". La gramática en inglés está en `voz_en.py`.
 
 | Decís… | Hace… |
 |---|---|
@@ -71,7 +71,7 @@ Algunos detalles:
 - **Ruido:** si dijiste "eh, bueno, nada", no hace nada.
 - **Deshacer:** cuando crea algo por voz, te da un botón **Deshacer**.
 - **Tarea que no existe:** si nombrás una tarea que no tenés, te ofrece **Crearla** o **Anotarla como hecha**.
-- **Palabras que usás seguido:** en Ajustes → Hablarle podés cargar las tuyas (DLP, nombres de clientes, siglas) para que las transcriba bien.
+- **Palabras que usás seguido:** en Ajustes → Hablarle podés cargar las tuyas (nombres de clientes, siglas de tu equipo) para que las transcriba bien.
 
 ---
 
@@ -97,7 +97,7 @@ Se abre con click en un círculo. Tiene:
 
 ## 4. Planificar el día
 
-**Ctrl+Alt+P**, o "Planificar el día" en el menú. Le contás el día como te salga: "a las 9:30 la daily, después el informe DLP como hora y media, a la tarde mails".
+**Ctrl+Alt+P**, o "Planificar el día" en el menú. Le contás el día como te salga: "a las 9:30 la daily, después el informe trimestral como hora y media, a la tarde mails".
 
 - El plan lo arma **la IA que elegiste** en Ajustes (ver abajo). Respeta tus horarios, el orden y las duraciones, y no inventa tareas.
 - Si la IA no responde, tarda demasiado o devuelve algo raro, arma una versión simple local, así nunca te quedás sin plan. La nota del plan te dice qué falló.
@@ -172,6 +172,7 @@ Como máximo hay 3 avisos de los que se cierran solos; si llega otro, se va el m
   - Tamaño (normal o compacta, sin números).
   - Personaje (Clawd o corazón).
   - Estilo (Años 90 o Actual; cambiarlo reinicia Latido).
+  - **Idioma**: Como Windows, Español o English. Cambia la interfaz, la voz (Whisper escucha en ese idioma y entiende los comandos en ese idioma) y el pedido al planificador. Reinicia Latido.
   - **Siempre visible, encima de las otras ventanas**.
   - **Sonidos**.
   - **De a una tarea**.
@@ -286,11 +287,12 @@ La extensión del navegador habla con Latido por `127.0.0.1:47615`, solo dentro 
 | `voz.py` | Dictado local con Whisper y planificador (arma el pedido y valida el plan). |
 | `ia.py` | Proveedores de IA del planificador y guardado de la API key. |
 | `version.py` | Número de versión. |
+| `idioma.py`, `idiomas\en.json` | Español o inglés: `tr()` busca cada texto en el catálogo. `voz_en.py` tiene los comandos de voz en inglés. |
 | `rutas.py` | Dónde va cada cosa: desde el código, instalado (`%LOCALAPPDATA%\Latido`) o en pruebas (`LATIDO_DATOS`). |
 | `extension_navegador\` | La extensión opcional para Edge/Chrome. |
 | `docs\` | El recorrido interactivo (`recorrido.html`), el resumen de diseño (`resumen_diseno.md`) y su versión para recorrer (`diseno.html`, que usa `vendor\mermaid.min.js`). |
 | `herramientas\` | Generador del recorrido (`recorrido\`), empaquetado (`empaquetar\`: `Latido.exe`, su prueba y el instalador) y `reiniciar_latido.ps1`. |
-| `pruebas\` | Pruebas (`test_nav.py`, `test_ia.py`, `test_actividad.py`, `test_rutas.py`, `test_motor_voz.py`, `test_ext.js`). |
+| `pruebas\` | Pruebas (`test_nav.py`, `test_ia.py`, `test_actividad.py`, `test_rutas.py`, `test_motor_voz.py`, `test_comandos.py`, `test_idioma.py`, `test_ajuste_idioma.py`, `test_pantallas_en.py`, `test_ext.js`). |
 | `requirements.txt` | Paquetes de Python que necesita. |
 | `modelos\`, `sonidos\` | Modelo de voz (y el caché que arma OpenVINO) y sonidos. Se generan o se bajan en tu PC, no se suben. |
 

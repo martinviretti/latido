@@ -1,6 +1,6 @@
 # Latido
 
-Tus tareas del día con reloj, en una columna chiquita al costado de la pantalla. Le hablás para manejarlas, te arma el plan del día y te muestra cómo viene tu enfoque. Todo corre en tu PC.
+Tus tareas del día con reloj, en una columna chiquita al costado de la pantalla. En español o en inglés. Le hablás para manejarlas, te arma el plan del día y te muestra cómo viene tu enfoque. Todo corre en tu PC.
 
 - **Recorrido interactivo:** [`docs/recorrido.html`](docs/recorrido.html). Bajalo y abrilo en el navegador: son 21 pasos con capturas reales.
 - **Documentación completa:** [`DOCUMENTACION.md`](DOCUMENTACION.md)
@@ -57,6 +57,7 @@ Nunca lee el contenido de la pantalla, los títulos de las ventanas ni lo que se
 | `voz.py` | Dictado local (Whisper/OpenVINO, en un proceso aparte: `voz.py --servidor`) y planificador |
 | `ia.py` | Proveedores de IA del planificador (Claude Code, API de Anthropic, compatible OpenAI) y API keys |
 | `version.py` | Número de versión (Ajustes, instalador) |
+| `idioma.py`, `idiomas/en.json`, `voz_en.py` | Español e inglés: los textos de la interfaz y los comandos de voz |
 | `rutas.py` | Dónde guarda cada cosa: junto al código, en `%LOCALAPPDATA%\Latido` si está instalado, o en una carpeta temporal en las pruebas |
 | `extension_navegador/` | Extensión opcional para Edge/Chrome |
 | `docs/recorrido.html` | Recorrido interactivo |
@@ -88,6 +89,10 @@ Corre Latido offscreen con datos de ejemplo en una carpeta temporal, sin tocar t
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_actividad.py
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_rutas.py
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_motor_voz.py
+& "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_comandos.py
+& "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_idioma.py
+& "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_ajuste_idioma.py
+& "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_pantallas_en.py
 node pruebas\test_ext.js extension_navegador\background.js
 ```
 

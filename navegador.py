@@ -9,19 +9,22 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from idioma import tr
+
 PUERTO = 47615
 FRESCO = 75          # s: la extensión avisa cada 30 s; más viejo que esto, no le creo
-# categoría -> (nombre para mostrar, tipo de trabajo de enfoque)
+# categoría -> (nombre para mostrar, tipo de trabajo de enfoque). La categoría es el id que manda la
+# extensión y que se guarda en disco ("msedge.exe#video"): solo el nombre para mostrar se traduce.
 CATEGORIAS = {
-    "trabajo": ("Trabajo", "produccion"),
-    "ia": ("IA", "produccion"),
-    "comunicacion": ("Correo y chat", "comunicacion"),
-    "consulta": ("Búsqueda y docs", "navegacion"),
-    "video": ("Video", "otros"),
-    "redes": ("Redes", "otros"),
-    "noticias": ("Noticias", "otros"),
-    "compras": ("Compras", "otros"),
-    "otro": ("Otros sitios", "navegacion"),
+    "trabajo": (tr("Trabajo"), "produccion"),
+    "ia": (tr("IA"), "produccion"),
+    "comunicacion": (tr("Correo y chat"), "comunicacion"),
+    "consulta": (tr("Búsqueda y docs"), "navegacion"),
+    "video": (tr("Video"), "otros"),
+    "redes": (tr("Redes"), "otros"),
+    "noticias": (tr("Noticias"), "otros"),
+    "compras": (tr("Compras"), "otros"),
+    "otro": (tr("Otros sitios"), "navegacion"),
 }
 NAVEGADORES = {"edge": "msedge.exe", "chrome": "chrome.exe"}
 

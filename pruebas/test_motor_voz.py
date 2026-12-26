@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 os.environ.setdefault("LATIDO_DATOS", tempfile.mkdtemp())
+os.environ.setdefault("LATIDO_IDIOMA", "es")  # las pruebas comparan textos en español
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import numpy as np  # noqa: E402
 

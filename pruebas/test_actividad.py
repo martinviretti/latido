@@ -2,6 +2,7 @@
 Corre Latido offscreen con datos en una carpeta temporal (no toca tus datos).
 Uso: python pruebas\\test_actividad.py   (deja capturas en pruebas\\capturas\\)"""
 import os
+os.environ.setdefault("LATIDO_IDIOMA", "es")  # las pruebas comparan textos en español
 import sys
 import time
 from pathlib import Path
@@ -101,7 +102,7 @@ ahora = time.time()
 T0 = ahora - 40 * 60
 
 # --- 1) el tiempo de uso se suma a la tarea que corre, por programa
-a = d.nueva("Informe DLP", "", 45, False)
+a = d.nueva("Informe trimestral", "", 45, False)
 a["segs"] = [[T0, None]]
 a["estado"] = "activa"
 b = d.nueva("Mails", "", 20, False)  # en pausa: no suma nada
@@ -149,7 +150,7 @@ check("10 min en otro programa: pregunta", r is a, r)
 paso()
 burb = avisos()
 txt = burb[-1].findChild(QLabel).text() if burb else ""
-check("aviso nombra la tarea y los programas", "Informe DLP" in txt and "estás en Spotify;" in txt and "usar Excel" in txt, txt)
+check("aviso nombra la tarea y los programas", "Informe trimestral" in txt and "estás en Spotify;" in txt and "usar Excel" in txt, txt)
 btns = [x.text() for x in burb[-1].findChildren(QPushButton)] if burb else []
 check("aviso con Sí, sigo / Pausarla", "Sí, sigo" in btns and any("Pausarla" in x for x in btns), btns)
 if burb:
@@ -205,7 +206,7 @@ L.escribir_seguro(L.Dia.ruta(ayer), L.json.dumps({"fecha": ayer.isoformat(), "ta
 L.escribir_seguro(L.Dia.ruta(date.today()), "{}")  # hoy vacío: se trae lo de ayer
 L.Dia.ruta(date.today()).unlink()
 d2 = L.Dia()
-traida = [x for x in d2.tareas if x["titulo"] == "Informe DLP"]
+traida = [x for x in d2.tareas if x["titulo"] == "Informe trimestral"]
 check("día nuevo: actividad en cero", traida and traida[0].get("apps") == {} and "seguis_t" not in traida[0],
       traida[0].get("apps") if traida else None)
 

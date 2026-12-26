@@ -131,6 +131,8 @@ Se mantiene `Ctrl+J`, se habla y se suelta. La transcripción y la interpretaci�
 
 Atajos: `Ctrl+J` hablar · `Ctrl+Alt+N` nueva tarea con micrófono · `Ctrl+Alt+P` planificar.
 
+En inglés, la misma tabla sale de `voz_en.py`: "check emails 20 minutes", "standup at nine thirty", "start the report", "pause everything", "I finished the report", "what's left", "plan my day". Whisper escucha en el idioma de la interfaz.
+
 ## 1.6 Cómo decide si estás usando un programa
 
 ```mermaid
@@ -241,13 +243,15 @@ D1, D2, D3, D4 | Todo se guarda en la PC: tareas, enfoque, historial y ajustes.
 
 | Archivo | Líneas | Qué hace | Depende de |
 |---|---|---|---|
-| `Latido.pyw` | 5406 | Toda la UI (columna, rótulos, tarjetas, panel, avisos), el `Control` central, el día (`Dia`), atajos globales, historial `.md` | PySide6, numpy (sonidos), `voz`, `ia`, `enfoque`, `presencia`, `navegador` |
-| `voz.py` | 703 | `Voz`: graba y manda audio al motor. `Planificador`: arma el pedido, llama a `ia`, valida el JSON o cae a `plan_local`. Interpreta comandos hablados | numpy, sounddevice, PySide6 (señales), openvino-genai (solo el motor), `ia` |
-| `ia.py` | 387 | Proveedores con la misma interfaz `generar(sistema, mensaje) -> texto`. Elige el `claude.exe` más nuevo. Guarda las API keys en el Administrador de credenciales | Solo biblioteca estándar (urllib, subprocess, ctypes) |
-| `enfoque.py` | 946 | Muestrea el programa de adelante cada segundo: saltos, tiempo por programa y tipo, "en duda", bloques de foco, línea base, informe semanal, metas | ctypes (user32/kernel32), `presencia`, `navegador` (opcional) |
-| `presencia.py` | 292 | Sin input: decide reunión / mirando / ausente. Las señales caras se leen en un hilo cada 5 s | winreg, ctypes, pycaw + comtypes, winrt (medios), psutil (CPU) |
-| `rutas.py` | 60 | Decide dónde va cada cosa: código, instalado (`%LOCALAPPDATA%\Latido`) o pruebas (`LATIDO_DATOS`). Cómo relanzar Latido o su motor de voz en otro proceso | Solo biblioteca estándar |
-| `navegador.py` | 111 | Servidor HTTP mínimo en `127.0.0.1:47615`: recibe `{nav, cat}`, lo valida y guarda la última categoría por navegador | Solo biblioteca estándar (http.server) |
+| `Latido.pyw` | 5550 | Toda la UI (columna, rótulos, tarjetas, panel, avisos), el `Control` central, el día (`Dia`), atajos globales, historial `.md` | PySide6, numpy (sonidos), `voz`, `ia`, `enfoque`, `presencia`, `navegador` |
+| `voz.py` | 727 | `Voz`: graba y manda audio al motor. `Planificador`: arma el pedido, llama a `ia`, valida el JSON o cae a `plan_local`. Interpreta comandos hablados | numpy, sounddevice, PySide6 (señales), openvino-genai (solo el motor), `ia` |
+| `ia.py` | 390 | Proveedores con la misma interfaz `generar(sistema, mensaje) -> texto`. Elige el `claude.exe` más nuevo. Guarda las API keys en el Administrador de credenciales | Solo biblioteca estándar (urllib, subprocess, ctypes) |
+| `enfoque.py` | 995 | Muestrea el programa de adelante cada segundo: saltos, tiempo por programa y tipo, "en duda", bloques de foco, línea base, informe semanal, metas | ctypes (user32/kernel32), `presencia`, `navegador` (opcional) |
+| `presencia.py` | 297 | Sin input: decide reunión / mirando / ausente. Las señales caras se leen en un hilo cada 5 s | winreg, ctypes, pycaw + comtypes, winrt (medios), psutil (CPU) |
+| `idioma.py` | 62 | `tr(texto, **datos)`: el español es la clave y el inglés sale de `idiomas/en.json`. El idioma se fija al arrancar (config `idioma`: auto/es/en). `elegir(es, en)` para listas y regex | `rutas` |
+| `voz_en.py` | 203 | La gramática de voz en inglés (duraciones, horas con am/pm, comandos) y el pedido al planificador en inglés | Solo biblioteca estándar |
+| `rutas.py` | 59 | Decide dónde va cada cosa: código, instalado (`%LOCALAPPDATA%\Latido`) o pruebas (`LATIDO_DATOS`). Cómo relanzar Latido o su motor de voz en otro proceso | Solo biblioteca estándar |
+| `navegador.py` | 114 | Servidor HTTP mínimo en `127.0.0.1:47615`: recibe `{nav, cat}`, lo valida y guarda la última categoría por navegador | Solo biblioteca estándar (http.server) |
 | `extension_navegador/` | 127 + 23 | MV3: mapea el dominio a una categoría **dentro del navegador** y manda solo la categoría. Opciones para dominios propios | APIs `tabs`, `alarms`, `storage` del navegador |
 
 ## 2.3 Ciclos que corren en `Control`
@@ -402,6 +406,10 @@ Escritura atómica (`.tmp` y después replace); un archivo dañado se aparta con
 | `pruebas/test_actividad.py` | Actividad por tarea (reparto entre tareas, segundos "en duda"), aviso "¿Seguís con…?", tarjeta, línea de tiempo e historial, offscreen |
 | `pruebas/test_rutas.py` | Dónde guarda cada cosa: código, instalado (simulado) y pruebas |
 | `pruebas/test_motor_voz.py` | Motor de voz con un Whisper falso: silencio y ruido no llegan al modelo, alucinaciones conocidas se descartan |
+| `pruebas/test_comandos.py` | Lo que entiende al hablarle, en español y en inglés (69 casos) |
+| `pruebas/test_idioma.py` | Que cada `tr()` tenga su inglés con los mismos campos |
+| `pruebas/test_ajuste_idioma.py` | El selector de Ajustes: guarda y reinicia solo si cambia el idioma |
+| `pruebas/test_pantallas_en.py` | Recorre todas las pantallas en inglés y falla si queda un texto en español |
 | `pruebas/test_ext.js` | Lógica de la extensión con node (categorías, envío, incógnito) |
 | `herramientas/recorrido/` | Saca capturas offscreen con datos de ejemplo y arma `docs/recorrido.html` |
 | `herramientas/empaquetar/` | `latido.spec` (PyInstaller, modo carpeta, modelo adentro), `probar_exe.py` (humo sin Python en el PATH), `latido.iss` (instalador por usuario) y `empaquetar.ps1`, que hace los tres pasos |

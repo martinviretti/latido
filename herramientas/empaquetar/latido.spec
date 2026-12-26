@@ -13,10 +13,11 @@ if not MODELO.exists():
 datas = [
     (str(RAIZ / "icono.ico"), "."),
     (str(RAIZ / "extension_navegador"), "extension_navegador"),
+    (str(RAIZ / "idiomas"), "idiomas"),
     (str(MODELO), "modelos/whisper-small-fp16-ov"),
 ]
 binaries = []
-hiddenimports = ["voz", "ia", "enfoque", "presencia", "navegador", "rutas", "version"]
+hiddenimports = ["voz", "ia", "enfoque", "presencia", "navegador", "rutas", "version", "idioma", "voz_en"]
 
 # OpenVINO trae sus plugins (CPU, GPU, NPU) y librerías como archivos sueltos: van todos
 for paquete in ("openvino", "openvino_genai", "openvino_tokenizers"):

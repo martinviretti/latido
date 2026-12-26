@@ -28,15 +28,20 @@ from PySide6.QtCore import QObject, Signal
 import ia as IA
 
 import rutas as R
+from idioma import INGLES, elegir, tr
+import voz_en as EN  # la misma gramática, en inglés
 
 BASE = R.APP
 MODELOS = R.MODELOS
 MODELO = "whisper-small-fp16-ov"
 SR = 16000
-VOCAB = ("Tareas del día de trabajo: daily, reunión, mails, informe, DLP, Netskope, Purview, "
-         "cliente, kick off, sprint, backlog.")
+# pista genérica para Whisper; las palabras propias de cada persona van en Ajustes → Vocabulario
+VOCAB = elegir("Tareas del día de trabajo: daily, reunión, mails, informe, cliente, kick off, sprint, backlog.",
+               "Work tasks for the day: standup, meeting, emails, report, client, kickoff, sprint, backlog.")
+LENGUA = elegir("<|es|>", "<|en|>")  # Whisper escucha en el idioma de la interfaz
 ALUCINACIONES = ("subtítulos realizados por", "subtitulos realizados por", "amara.org",
-                 "gracias por ver", "suscríbete", "suscribete", "transcripción de", "www.")
+                 "gracias por ver", "suscríbete", "suscribete", "transcripción de", "www.",
+                 "thanks for watching", "thank you for watching", "please subscribe", "subtitles by")
 SIN_VENTANA = 0x08000000  # CREATE_NO_WINDOW: que no aparezca una consola
 PRIORIDAD_BAJA = 0x00004000  # BELOW_NORMAL_PRIORITY_CLASS: la interfaz siempre primero
 
@@ -95,7 +100,7 @@ class Voz(QObject):
                                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                           creationflags=SIN_VENTANA | PRIORIDAD_BAJA)
         except Exception as e:
-            self._error(f"no pude arrancar el motor de voz: {e}")
+            self._error(tr("no pude arrancar el motor de voz: {error}", error=e))
             return
         threading.Thread(target=self._lector, daemon=True).start()
         while True:
@@ -109,7 +114,7 @@ class Voz(QObject):
                 self._proc.stdin.flush()
             except Exception:
                 self._pend.pop(self._n, None)
-                self.fallo.emit(destino, "El motor de voz se cerró. Reiniciá Latido.")
+                self.fallo.emit(destino, tr("El motor de voz se cerró. Reiniciá Latido."))
                 self.procesando.emit(destino, False)
 
     def _lector(self):
@@ -138,13 +143,13 @@ class Voz(QObject):
         except Exception:
             pass
         if self.st != "error":
-            self._error("el motor de voz se cerró")
+            self._error(tr("el motor de voz se cerró"))
 
     def _error(self, motivo):
         self.st, self.motivo = "error", motivo
         self.estado.emit("error")
         for _id, destino in list(getattr(self, "_pend", {}).items()):
-            self.fallo.emit(destino, "La voz no está disponible: " + motivo)
+            self.fallo.emit(destino, tr("La voz no está disponible: {motivo}", motivo=motivo))
             self.procesando.emit(destino, False)
         self._pend = {}
 
@@ -165,7 +170,7 @@ class Voz(QObject):
     def empezar(self, destino, silencio=1.6, maximo=60, pista=""):
         """Empieza a grabar. Corta solo después de `silencio` segundos callado."""
         if self.st == "error":
-            self.fallo.emit(destino, "La voz no está disponible: " + self.motivo)
+            self.fallo.emit(destino, tr("La voz no está disponible: {motivo}", motivo=self.motivo))
             return
         if self.ocupado():
             self.cancelar()
@@ -192,8 +197,8 @@ class Voz(QObject):
                     return
                 self._mic = ""
             self.grabando.emit(destino, False)
-            self.fallo.emit(destino, "No pude abrir el micrófono. Revisá Configuración › "
-                                     f"Privacidad › Micrófono (apps de escritorio). ({e})")
+            self.fallo.emit(destino, tr("No pude abrir el micrófono. Revisá Configuración › "
+                                        "Privacidad › Micrófono (apps de escritorio). ({error})", error=e))
             return
         with self._lock:
             if gen != self._gen_mic:  # lo cancelaron mientras abría
@@ -248,7 +253,7 @@ class Voz(QObject):
         audio = np.concatenate(self._buf) if self._buf else np.zeros(0, np.float32)
         self._buf = []
         if not habla or audio.size < SR // 3:
-            self.fallo.emit(destino, "No te escuché: esperá el bip y hablá.")
+            self.fallo.emit(destino, tr("No te escuché: esperá el bip y hablá."))
             return
         self.procesando.emit(destino, True)  # si el modelo aún carga, espera en la cola
         self._cola.put((audio, destino, self._cfg.get("pista", "")))
@@ -290,7 +295,9 @@ def _num(s):
 
 
 def extraer_duracion(texto):
-    """'informe DLP como hora y media' -> (90, 'informe DLP')."""
+    """'informe trimestral como hora y media' -> (90, 'informe trimestral')."""
+    if INGLES:
+        return EN.extraer_duracion(texto)
     reglas = [
         (_APROX + r"(?:una\s+)?hora\s+y\s+media", lambda m: 90),
         (_APROX + _N + r"\s*(?:h|hs|horas?)\s+y\s+media", lambda m: _num(m.group(1)) * 60 + 30),
@@ -315,6 +322,8 @@ def extraer_duracion(texto):
 
 def extraer_hora(texto):
     """'la daily a las nueve y media' -> ('09:30', 'la daily')."""
+    if INGLES:
+        return EN.extraer_hora(texto)
     horas = r"(\d{1,2}|" + "|".join(k for k in NUM if NUM[k] <= 12) + r")"
     m = re.search(r"\ba\s+las?\s+" + horas +
                   r"(?:\s*[:.]\s*(\d{2})|\s+y\s+(media|cuarto)|\s+(?:en\s+)?punto)?"
@@ -341,6 +350,8 @@ _RELLENO = re.compile(r"^(?:y\s+|e\s+|bueno\s*,?\s*|eh+\s*,?\s*|hoy\s+|después\
 
 
 def limpiar_titulo(s):
+    if INGLES:
+        return EN.limpiar_titulo(s)
     s = s.strip(" ,.;:¿?¡!")
     anterior = None
     while anterior != s:
@@ -365,7 +376,8 @@ def _redondear(dt, paso=5):
 def plan_local(texto, ahora=None):
     """Plan simple sin IA: corta por comas / 'después' / 'luego' y saca horas y duraciones."""
     ahora = ahora or datetime.now()
-    partes = re.split(r"(?<!\d)[,;.\n]+|\b(?:y\s+)?(?:después|despues|luego|más tarde|mas tarde)\b"
+    partes = re.split(EN.CORTES if INGLES else
+                      r"(?<!\d)[,;.\n]+|\b(?:y\s+)?(?:después|despues|luego|más tarde|mas tarde)\b"
                       r"|\by\s+(?=a\s+las?\b)", texto, flags=re.I)
     items = []  # [hora, minutos, titulo]
     for p in partes:
@@ -393,7 +405,7 @@ def plan_local(texto, ahora=None):
                        "minutos": minutos})
         cursor += timedelta(minutes=minutos)
     return {"tareas": tareas, "dia": "hoy",
-            "nota": "Lo armé sin IA: revisá horarios y tiempos."}
+            "nota": tr("Lo armé sin IA: revisá horarios y tiempos.")}
 
 
 # ====================================================================== comandos de voz (F9)
@@ -407,10 +419,12 @@ def buscar_tarea(nombre, tareas):
     """La tarea cuyo título más se parece a lo que dijiste (o None)."""
     n = normalizar(nombre)
     n = re.sub(r"^(?:con |de |el |la |los |las |lo |mi |una? )+", "", n)
+    if INGLES:
+        n = re.sub(r"^(?:with |on |the |a |an |my |to )+", "", n)
     if not n:
         return None
     vacias = {"de", "del", "la", "el", "los", "las", "con", "para", "por", "a", "al", "un", "una", "y",
-              "o", "en", "mi", "lo", "que", "se", "su", "sus", "le"}  # no cuentan como coincidencia
+              "o", "en", "mi", "lo", "que", "se", "su", "sus", "le"} | EN.VACIAS  # no cuentan
     pal = set(n.split()) - vacias
     mejor, puntaje = None, 0.0
     for t in tareas:
@@ -439,6 +453,8 @@ def interpretar_comando(texto):
     """Lo que dijiste -> (acción, datos). Todo local e instantáneo.
     Acciones: resumen, agenda, planificar(texto), pausar_todo, historial,
     empezar(nombre), pausar(nombre), terminar(nombre), nueva(titulo, minutos, hora, empezar)."""
+    if INGLES:
+        return EN.interpretar_comando(texto)
     n = normalizar(texto)
     if not n:
         return "nada", {}
@@ -501,7 +517,7 @@ realista para esa tarea.
 - No agregues tareas que no mencionó (nada de almuerzo, pausas ni buffers) salvo que lo pida.
 - Si no dice otra cosa, la jornada termina a las 18:00.
 - "titulo": corto (máx. 6 palabras), en español, con mayúscula inicial. Corregí errores obvios de \
-transcripción (ej. "de ele pe" -> "DLP").
+transcripción (ej. "ka pe i" -> "KPI").
 - "desc": detalle que haya dicho de esa tarea, o "" si no dijo nada.
 - Tareas pendientes que ya tiene cargadas: {pendientes}. Si menciona una de esas, devolvela con su \
 "id" y su título; si no la menciona, no la incluyas.
@@ -585,9 +601,12 @@ class Planificador(QObject):
 
     def armar_pedido(self, texto, pendientes, plan_actual, ahora):
         """(sistema, mensaje): lo mismo para cualquier proveedor."""
+        if INGLES:
+            return EN.armar_pedido(self.contexto, texto, pendientes, plan_actual, ahora,
+                                   _redondear(ahora).strftime("%H:%M"))
         dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
-        pend = "; ".join(f'{{"id": "{p["id"]}", "titulo": "{p["titulo"]}", "minutos": {p["estimado"]}}}'
-                         for p in pendientes) or "ninguna"
+        pend = "; ".join(json.dumps({"id": p["id"], "titulo": p["titulo"], "minutos": p["estimado"]},
+                                    ensure_ascii=False) for p in pendientes) or "ninguna"  # comillas seguras
         sistema = SISTEMA.format(ahora=f"{dias[ahora.weekday()]} {ahora:%d/%m/%Y %H:%M}",
                                  desde=_redondear(ahora).strftime("%H:%M"), pendientes=pend)
         if self.contexto:
@@ -611,18 +630,18 @@ class _Motor:
         import openvino_genai as og
         ruta = MODELOS / MODELO
         if not ruta.exists():
-            raise RuntimeError("falta el modelo de voz en la carpeta 'modelos'")
+            raise RuntimeError(tr("falta el modelo de voz en la carpeta 'modelos'"))
         ultimo = None
         for dev in ("NPU", "GPU", "CPU"):
             try:
                 pipe = og.WhisperPipeline(str(ruta), dev, CACHE_DIR=str(R.CACHE_MODELOS))
                 pipe.generate(np.zeros(SR // 2, np.float32).tolist(),
-                              language="<|es|>", task="transcribe")  # calentar
+                              language=LENGUA, task="transcribe")  # calentar
                 self.pipe, self.dev = pipe, dev
                 return
             except Exception as e:  # probar el siguiente dispositivo
                 ultimo = e
-        raise RuntimeError(f"no pude cargar Whisper: {ultimo}")
+        raise RuntimeError(tr("no pude cargar Whisper: {error}", error=ultimo))
 
     def transcribir(self, audio, pista):
         pico = float(np.abs(audio).max()) if audio.size else 0
@@ -634,12 +653,12 @@ class _Motor:
         r = None
         if not self.sin_pista:
             try:  # la pista de vocabulario ayuda, pero la NPU no siempre la soporta
-                r = self.pipe.generate(datos, language="<|es|>", task="transcribe",
+                r = self.pipe.generate(datos, language=LENGUA, task="transcribe",
                                        initial_prompt=(VOCAB + " " + pista).strip())
             except Exception:
                 self.sin_pista = True
         if r is None:
-            r = self.pipe.generate(datos, language="<|es|>", task="transcribe")
+            r = self.pipe.generate(datos, language=LENGUA, task="transcribe")
         txt = (r.texts[0] if getattr(r, "texts", None) else str(r)).strip()
         if any(a in txt.lower() for a in ALUCINACIONES):
             return ""

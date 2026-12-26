@@ -23,6 +23,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import presencia as P
+from idioma import INGLES, elegir, tr
 
 try:
     import navegador as N
@@ -53,13 +54,13 @@ NOMBRES = {"ms-teams.exe": "Teams", "teams.exe": "Teams", "olk.exe": "Outlook",
            "outlook.exe": "Outlook", "chrome.exe": "Chrome", "msedge.exe": "Edge",
            "firefox.exe": "Firefox", "powerpnt.exe": "PowerPoint", "excel.exe": "Excel",
            "winword.exe": "Word", "onenote.exe": "OneNote", "code.exe": "VS Code",
-           "explorer.exe": "Explorador", "claude.exe": "Claude", "windowsterminal.exe": "Terminal",
+           "explorer.exe": tr("Explorador"), "claude.exe": "Claude", "windowsterminal.exe": "Terminal",
            "powershell.exe": "PowerShell", "pwsh.exe": "PowerShell", "pbidesktop.exe": "Power BI",
            "acrobat.exe": "Acrobat", "acrord32.exe": "Acrobat", "slack.exe": "Slack",
-           "notepad.exe": "Bloc de notas", "notepad++.exe": "Notepad++", "zoom.exe": "Zoom",
+           "notepad.exe": tr("Bloc de notas"), "notepad++.exe": "Notepad++", "zoom.exe": "Zoom",
            "msaccess.exe": "Access", "visio.exe": "Visio", "mspub.exe": "Publisher",
-           "snippingtool.exe": "Recortes", "whatsapp.exe": "WhatsApp", "spotify.exe": "Spotify",
-           "mstsc.exe": "Escritorio remoto", "wfica32.exe": "Citrix"}
+           "snippingtool.exe": tr("Recortes"), "whatsapp.exe": "WhatsApp", "spotify.exe": "Spotify",
+           "mstsc.exe": tr("Escritorio remoto"), "wfica32.exe": "Citrix"}
 
 # tipo de trabajo por programa (lo no listado va a "otros"); las reuniones salen de presencia
 TIPOS = {
@@ -73,8 +74,9 @@ TIPOS = {
     "navegacion": {"chrome.exe", "msedge.exe", "firefox.exe", "brave.exe", "opera.exe",
                    "vivaldi.exe", "arc.exe"},
 }
-NOMBRE_TIPO_TRABAJO = {"produccion": "Producción", "comunicacion": "Comunicación",
-                       "reunion": "Reuniones", "navegacion": "Navegación", "otros": "Otros"}
+# id del tipo (se guarda y se compara) -> nombre para mostrar
+NOMBRE_TIPO_TRABAJO = {"produccion": tr("Producción"), "comunicacion": tr("Comunicación"),
+                       "reunion": tr("Reuniones"), "navegacion": tr("Navegación"), "otros": tr("Otros")}
 
 
 def base(proc):
@@ -103,9 +105,9 @@ def _norm_app(v):
     return (v + [0, 0, 0])[:3]
 
 
-PRESETS = [("Pocas ventanas", 1.2, "Programar, escribir, analizar datos"),
-           ("Intermedio", 2.0, "Trabajo de oficina típico"),
-           ("Muchas ventanas", 3.5, "Soporte, coordinación, consultoría")]
+PRESETS = [(tr("Pocas ventanas"), 1.2, tr("Programar, escribir, analizar datos")),
+           (tr("Intermedio"), 2.0, tr("Trabajo de oficina típico")),
+           (tr("Muchas ventanas"), 3.5, tr("Soporte, coordinación, consultoría"))]
 
 PERMANENCIA = 2.0     # s que un programa tiene que quedar adelante para contar como cambio
 MIN_DATOS = 120       # s de uso en la ventana para opinar
@@ -115,8 +117,10 @@ BASE_HORAS = 25       # horas de uso (lunes a viernes) para cerrar la línea bas
 JORNADA = 7           # horas de uso que cuentan como "un día" para promedios por día
 BLOQUE_MIN = 20       # minutos mínimos de un bloque de foco
 RETENER_DIAS = 84     # 12 semanas
-DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
-DIAS_C = ["lun", "mar", "mié", "jue", "vie"]
+DIAS = elegir(["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"],
+              ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"])
+DIAS_C = elegir(["lun", "mar", "mié", "jue", "vie"], ["Mon", "Tue", "Wed", "Thu", "Fri"])
+FECHA_C = elegir("%d/%m", "%m/%d")  # día y mes, en el orden de cada idioma
 
 # minuto: [cambios, activo, reunion, mirando, sin_confirmar]  (segundos, salvo cambios)
 I_ACT, I_REU, I_MIR, I_SC = 1, 2, 3, 4
@@ -180,7 +184,7 @@ def nivel_de(ratio):
 
 
 def texto_nivel(nivel):
-    return "Enfocado" if nivel < 0.25 else "Saltando un poco" if nivel < 0.67 else "Muy disperso"
+    return tr("Enfocado") if nivel < 0.25 else tr("Saltando un poco") if nivel < 0.67 else tr("Muy disperso")
 
 
 def escalon(nivel):
@@ -202,7 +206,7 @@ def fmt_h(seg):
 
 
 def coma(x, d=1):
-    return f"{x:.{d}f}".replace(".", ",")
+    return f"{x:.{d}f}".replace(".", elegir(",", "."))
 
 
 def lunes_de(f):
@@ -238,6 +242,33 @@ def bloques_de(minutos):
     if len(run) >= BLOQUE_MIN:
         res.append((run[0], len(run)))
     return res
+
+
+
+# estado de la meta: id (Latido lo compara) -> texto para el informe
+ESTADO_META = {"cumplida": tr("cumplida"), "en curso": tr("en curso"), "pocos datos": tr("pocos datos")}
+
+
+def texto_meta(meta):
+    """El texto de la meta, rearmado con sus datos en el idioma de ahora. Así una meta guardada en
+    otro idioma (o antes de que hubiera idiomas) se ve igual que una nueva. Si faltan datos, el guardado."""
+    try:
+        tipo, obj, desde = meta["tipo"], meta["objetivo"], meta["desde"]
+        if tipo == "bloques":
+            if meta.get("sostener", str(meta.get("texto", "")).startswith("Sostener")):
+                return tr("Sostener y subir a {objetivo} bloques de foco por día", objetivo=coma(obj))
+            return tr("Llegar a {objetivo} bloques de foco por día (venís de {desde})",
+                      objetivo=coma(obj), desde=coma(desde))
+        if tipo == "app":
+            return tr("Que {programa} te saque menos: de {desde} a {objetivo} veces por hora",
+                      programa=nombre_lindo(meta["proc"]), desde=desde, objetivo=obj)
+        if tipo == "franja":
+            h = meta["hora"]
+            return tr("Bajar la dispersión del {dia} de {desde_h} a {hasta_h}: de {desde} a {objetivo} cambios/min",
+                      dia=DIAS[meta["dia"]], desde_h=h, hasta_h=h + 2, desde=coma(desde), objetivo=coma(obj))
+    except (KeyError, IndexError, TypeError, ValueError):
+        pass
+    return str(meta.get("texto", ""))
 
 
 class Enfoque:
@@ -365,7 +396,7 @@ class Enfoque:
                 self.pendiente = []
         else:  # ausente
             self.dudoso = []  # te fuiste: el rato sin tocar nada antes de irte no cuenta
-            if self.pendiente and det == "pantalla bloqueada":
+            if self.pendiente and det == P.BLOQUEADA:
                 self.gracia = []
                 self.gracia_vencida = True
             elif self.pendiente and not self.gracia_vencida:
@@ -496,9 +527,15 @@ class Enfoque:
         for clave in self.aprendido:
             proc, tipo = clave.split("|")
             d = self.decision_aprendida(clave)
-            que = "en reunión" if tipo == P.REUNION else "mirando"
-            if d:
-                res.append(f"{nombre_lindo(proc)} {que}: {'cuenta solo' if d == 'si' else 'no cuenta'}")
+            if not d:
+                continue
+            n = nombre_lindo(proc)
+            if tipo == P.REUNION:
+                res.append(tr("{programa} en reunión: cuenta solo", programa=n) if d == "si"
+                           else tr("{programa} en reunión: no cuenta", programa=n))
+            else:
+                res.append(tr("{programa} mirando: cuenta solo", programa=n) if d == "si"
+                           else tr("{programa} mirando: no cuenta", programa=n))
         return res
 
     # --- lectura en vivo
@@ -522,7 +559,7 @@ class Enfoque:
                 "cambios": len(self.cambios), "activos": activos, "programas": len(usos),
                 "dominante": top, "dominio": seg / activos if activos else 0.0,
                 "base": self.base["estado"],
-                "texto": texto_nivel(nivel) if nivel is not None else "Midiendo…"}
+                "texto": texto_nivel(nivel) if nivel is not None else tr("Midiendo…")}
 
     def recientes(self, n=12):
         return [p for p, _ in self.vistos.most_common(n)]
@@ -809,34 +846,38 @@ class Enfoque:
 
     def _texto_informe(self, inf):
         if inf["horas_uso"] < 1:
-            return "Todavía no hay datos de esta semana."
-        partes = [f"{inf['tot']['bloques']} bloques de foco"]
+            return tr("Todavía no hay datos de esta semana.")
+        n = inf["tot"]["bloques"]
         if inf["anterior"] is not None:
-            dif = inf["tot"]["bloques"] - inf["anterior"]
-            partes[0] += f" ({'+' if dif >= 0 else ''}{dif} vs la semana anterior)"
-        txt = partes[0] + "."
+            dif = n - inf["anterior"]
+            txt = tr("{bloques} bloques de foco ({dif} vs la semana anterior).", bloques=n,
+                     dif=f"{'+' if dif >= 0 else ''}{dif}")
+        else:
+            txt = tr("{bloques} bloques de foco.", bloques=n)
         if inf["peor"]:
             _, i, h = inf["peor"]
-            txt += f" Tu franja más dispersa: {DIAS[i]} de {h} a {h + 2}."
+            txt += " " + tr("Tu franja más dispersa: {dia} de {desde} a {hasta}.", dia=DIAS[i], desde=h, hasta=h + 2)
         if inf["mejor"]:
-            txt += f" Tu mejor franja: de {inf['mejor'][1]} a {inf['mejor'][1] + 2}."
+            h = inf["mejor"][1]
+            txt += " " + tr("Tu mejor franja: de {desde} a {hasta}.", desde=h, hasta=h + 2)
         if inf["horas_uso"] < 10:
-            txt += " Semana con pocos datos: tomalo con pinzas."
+            txt += " " + tr("Semana con pocos datos: tomalo con pinzas.")
         return txt
 
     def _sugerencias(self, inf):
         s = []
         if inf["mejor"]:
             h = inf["mejor"][1]
-            s.append(f"Tu mejor franja es de {h} a {h + 2}: dejá ahí lo que requiere más foco.")
+            s.append(tr("Tu mejor franja es de {desde} a {hasta}: dejá ahí lo que requiere más foco.",
+                        desde=h, hasta=h + 2))
         if inf["top"] and inf["top"][0][0] >= 6:
             n, p = inf["top"][0]
-            s.append(f"{nombre_lindo(p)} te saca {coma(n, 0)} veces por hora: probá silenciar sus "
-                     "avisos durante tus bloques de foco.")
+            s.append(tr("{programa} te saca {veces} veces por hora: probá silenciar sus "
+                        "avisos durante tus bloques de foco.", programa=nombre_lindo(p), veces=coma(n, 0)))
         if inf["peor"]:
             _, i, h = inf["peor"]
-            s.append(f"El {DIAS[i]} de {h} a {h + 2} saltaste más que nunca: si se repite, "
-                     "reservá esa franja para tareas livianas o reuniones.")
+            s.append(tr("El {dia} de {desde} a {hasta} saltaste más que nunca: si se repite, "
+                        "reservá esa franja para tareas livianas o reuniones.", dia=DIAS[i], desde=h, hasta=h + 2))
         return s[:3]
 
     def proponer_meta(self, inf, semana):
@@ -850,24 +891,20 @@ class Enfoque:
             return None
         if inf["bloques_dia"] < 3:
             obj = round(inf["bloques_dia"] + (0.5 if facil else 1), 1)
-            meta = {"tipo": "bloques", "objetivo": obj, "desde": round(inf["bloques_dia"], 1),
-                    "texto": f"Llegar a {coma(obj)} bloques de foco por día "
-                             f"(venís de {coma(inf['bloques_dia'])})"}
+            meta = {"tipo": "bloques", "objetivo": obj, "desde": round(inf["bloques_dia"], 1)}
         elif inf["top"] and inf["top"][0][0] >= 10:
             n, p = inf["top"][0]
             obj = round(n * (0.85 if facil else 0.7))
-            meta = {"tipo": "app", "proc": p, "objetivo": obj, "desde": round(n),
-                    "texto": f"Que {nombre_lindo(p)} te saque menos: de {round(n)} a {obj} veces por hora"}
+            meta = {"tipo": "app", "proc": p, "objetivo": obj, "desde": round(n)}
         elif inf["peor"]:
             tasa, i, h = inf["peor"]
             obj = round(tasa * (0.9 if facil else 0.85), 1)
-            meta = {"tipo": "franja", "dia": i, "hora": h, "objetivo": obj, "desde": round(tasa, 1),
-                    "texto": f"Bajar la dispersión del {DIAS[i]} de {h} a {h + 2}: "
-                             f"de {coma(tasa)} a {coma(obj)} cambios/min"}
+            meta = {"tipo": "franja", "dia": i, "hora": h, "objetivo": obj, "desde": round(tasa, 1)}
         else:
             obj = round(inf["bloques_dia"] + 0.5, 1)
             meta = {"tipo": "bloques", "objetivo": obj, "desde": round(inf["bloques_dia"], 1),
-                    "texto": f"Sostener y subir a {coma(obj)} bloques de foco por día"}
+                    "sostener": True}
+        meta["texto"] = texto_meta(meta)  # se guarda por compatibilidad; al mostrar se rearma
         meta["falla_seguida"] = (previa.get("falla_seguida", 0) + 1
                                  if previa and previa.get("cumplida") is False else 0)
         self.metas[semana.isoformat()] = meta
@@ -879,8 +916,7 @@ class Enfoque:
         if not meta:
             return None
         if inf["horas_uso"] < 10:
-            meta = dict(meta, estado="pocos datos", valor=None)
-            return meta
+            return dict(meta, texto=texto_meta(meta), estado="pocos datos", valor=None)
         if meta["tipo"] == "bloques":
             valor = inf["bloques_dia"]
             ok = valor >= meta["objetivo"]
@@ -897,7 +933,7 @@ class Enfoque:
                         s += uso(m)
             valor = c / (s / 60) if s >= 1800 else None
             ok = valor is not None and valor <= meta["objetivo"]
-        return dict(meta, valor=valor, estado="cumplida" if ok else "en curso")
+        return dict(meta, texto=texto_meta(meta), valor=valor, estado="cumplida" if ok else "en curso")
 
     def cerrar_meta(self, lunes, inf):
         meta = self.metas.get(lunes.isoformat())
@@ -909,26 +945,33 @@ class Enfoque:
     def informe_md(self, inf):
         l = inf["lunes"]
         v = l + timedelta(days=4)
-        out = [f"# Enfoque · semana del {l:%d/%m} al {v:%d/%m/%Y}", "", inf["texto"], "",
-               f"- Horas de uso: {fmt_h(inf['tot']['uso'])} (activo {fmt_h(inf['tot']['activo'])}, "
-               f"reuniones {fmt_h(inf['tot']['reunion'])}, mirando {fmt_h(inf['tot']['mirando'])})",
-               f"- Sin confirmar: {fmt_h(inf['tot']['sin_confirmar'])}",
-               f"- Cambios por minuto: {coma(inf['cpm'])} (lo normal para vos: {coma(inf['normal'])})",
-               f"- Bloques de foco: {inf['tot']['bloques']} ({coma(inf['bloques_dia'])} por día de "
-               f"{JORNADA} h de uso)", "", "## Por día", "",
-               "| Día | Uso | Cambios/min | Bloques de foco | En foco |", "|---|---|---|---|---|"]
+        t = inf["tot"]
+        out = ["# " + tr("Enfoque · semana del {desde} al {hasta}", desde=l.strftime(FECHA_C),
+                         hasta=v.strftime(FECHA_C + "/%Y")), "", inf["texto"], "",
+               "- " + tr("Horas de uso: {uso} (activo {activo}, reuniones {reunion}, mirando {mirando})",
+                         uso=fmt_h(t["uso"]), activo=fmt_h(t["activo"]), reunion=fmt_h(t["reunion"]),
+                         mirando=fmt_h(t["mirando"])),
+               "- " + tr("Sin confirmar: {tiempo}", tiempo=fmt_h(t["sin_confirmar"])),
+               "- " + tr("Cambios por minuto: {cpm} (lo normal para vos: {normal})", cpm=coma(inf["cpm"]),
+                         normal=coma(inf["normal"])),
+               "- " + tr("Bloques de foco: {bloques} ({por_dia} por día de {jornada} h de uso)",
+                         bloques=t["bloques"], por_dia=coma(inf["bloques_dia"]), jornada=JORNADA),
+               "", "## " + tr("Por día"), "",
+               tr("| Día | Uso | Cambios/min | Bloques de foco | En foco |"), "|---|---|---|---|---|"]
         for i, d in enumerate(inf["dias"]):
             cpm = coma(d["cpm"]) if d["cpm"] is not None else "—"
-            out.append(f"| {DIAS[i]} {d['fecha']:%d/%m} | {fmt_h(d['uso'])} | {cpm} | {d['bloques']} | "
-                       f"{fmt_h(d['en_foco'])} |")
+            out.append(f"| {DIAS[i]} {d['fecha'].strftime(FECHA_C)} | {fmt_h(d['uso'])} | {cpm} | "
+                       f"{d['bloques']} | {fmt_h(d['en_foco'])} |")
         if inf["top"]:
-            out += ["", "## Qué te saca del foco", ""]
-            out += [f"- {nombre_lindo(p)}: {coma(n, 0)} veces por hora" for n, p in inf["top"]]
+            out += ["", "## " + tr("Qué te saca del foco"), ""]
+            out += ["- " + tr("{programa}: {veces} veces por hora", programa=nombre_lindo(p), veces=coma(n, 0))
+                    for n, p in inf["top"]]
         if inf["meta"]:
             m = inf["meta"]
-            out += ["", "## Meta", "", f"- {m['texto']} → **{m['estado']}**"]
+            est = ESTADO_META.get(m["estado"], m["estado"])
+            out += ["", "## " + tr("Meta"), "", f"- {m['texto']} → **{est}**"]
         if inf["sugerencias"]:
-            out += ["", "## Sugerencias", ""] + [f"- {s}" for s in inf["sugerencias"]]
+            out += ["", "## " + tr("Sugerencias"), ""] + [f"- {s}" for s in inf["sugerencias"]]
         return "\n".join(out) + "\n"
 
     def contexto_planificador(self):
@@ -939,6 +982,12 @@ class Enfoque:
         if not inf["mejor"]:
             return ""
         h = inf["mejor"][1]
+        if INGLES:  # va al prompt del planificador, que también está en inglés
+            txt = f"According to their history, their best focus window is {h}:00 to {h + 2}:00"
+            if inf["peor"]:
+                _, i, hp = inf["peor"]
+                txt += f" and the most scattered is {DIAS[i]} {hp}:00 to {hp + 2}:00"
+            return txt + ". If some tasks need focus, prefer placing them in their best window."
         txt = f"Según su historial, su mejor franja para concentrarse es de {h}:00 a {h + 2}:00"
         if inf["peor"]:
             _, i, hp = inf["peor"]

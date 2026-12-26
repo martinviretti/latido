@@ -28,20 +28,22 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from idioma import elegir, tr
+
 SIN_VENTANA = 0x08000000  # CREATE_NO_WINDOW
 TIMEOUT = 150             # segundos: lo que espera el planificador como mucho
 
 PROVEEDORES = {
     "claude_code": {"nombre": "Claude Code", "corto": "Claude",
-                    "ayuda": "Usa tu Claude Code instalado (claude -p) con tu suscripción. Sin costo extra.",
+                    "ayuda": tr("Usa tu Claude Code instalado (claude -p) con tu suscripción. Sin costo extra."),
                     "modelo": "sonnet", "url": "", "key": False, "env": ""},
-    "anthropic": {"nombre": "API de Anthropic", "corto": "Claude (API)",
-                  "ayuda": "Llama directo a la API con tu API key. Se paga por uso.",
+    "anthropic": {"nombre": tr("API de Anthropic"), "corto": "Claude (API)",
+                  "ayuda": tr("Llama directo a la API con tu API key. Se paga por uso."),
                   "modelo": "claude-sonnet-5-5", "url": "https://api.anthropic.com",
                   "key": True, "env": "ANTHROPIC_API_KEY"},
-    "openai": {"nombre": "Compatible OpenAI", "corto": "la IA",
-               "ayuda": "OpenAI, OpenRouter o un modelo local (Ollama, LM Studio). "
-                        "Para uno local no hace falta key: nada sale de tu PC.",
+    "openai": {"nombre": tr("Compatible OpenAI"), "corto": tr("la IA"),
+               "ayuda": tr("OpenAI, OpenRouter o un modelo local (Ollama, LM Studio). "
+                           "Para uno local no hace falta key: nada sale de tu PC."),
                "modelo": "llama3.2", "url": "http://localhost:11434/v1",
                "key": True, "env": "OPENAI_API_KEY"},
 }
@@ -118,7 +120,7 @@ class _BovedaWindows:
                          CredentialBlob=c.cast(buf, c.POINTER(c.c_ubyte)),
                          Persist=2, UserName="Latido")  # 2 = CRED_PERSIST_LOCAL_MACHINE
         if not self.CredWriteW(c.byref(cred), 0):
-            raise ErrorIA(f"no pude guardar la key (error {c.get_last_error()})")
+            raise ErrorIA(tr("no pude guardar la key (error {codigo})", codigo=c.get_last_error()))
 
     def borrar(self, nombre):
         self.CredDeleteW(nombre, 1, 0)
@@ -175,7 +177,7 @@ def origen_key(prov):
 def guardar_key(prov, valor):
     valor = (valor or "").strip()
     if not valor:
-        raise ErrorIA("la key está vacía")
+        raise ErrorIA(tr("la key está vacía"))
     BOVEDA.guardar(_destino(prov), valor)
 
 
@@ -257,7 +259,7 @@ class ClaudeCode(Proveedor):
     def generar(self, sistema, mensaje, timeout=TIMEOUT):
         exe = exe_claude()
         if not exe:
-            raise ErrorIA("no encontré el comando claude")
+            raise ErrorIA(tr("no encontré el comando claude"))
         tmp = Path(tempfile.gettempdir()) / "latido_claude"
         tmp.mkdir(exist_ok=True)
         cmd = [exe, "-p", "--model", self.modelo or "sonnet", "--effort", "low", "--tools", "",
@@ -270,7 +272,7 @@ class ClaudeCode(Proveedor):
             out, err = self._proc.communicate(mensaje.encode("utf-8"), timeout=timeout)
         except subprocess.TimeoutExpired:
             self._proc.kill()
-            raise ErrorIA("Claude tardó demasiado")
+            raise ErrorIA(tr("Claude tardó demasiado"))
         finally:
             self._proc = None
         try:
@@ -278,9 +280,9 @@ class ClaudeCode(Proveedor):
         except ValueError:  # no devolvió JSON: el motivo suele venir por stderr (versión vieja, sin login…)
             motivo = next((l.strip() for l in err.decode("utf-8", "replace").splitlines() if l.strip()), "")
             raise ErrorIA(f"Claude Code: {motivo[:200]}" if motivo else
-                          "Claude Code no respondió (¿está logueado?)")
+                          tr("Claude Code no respondió (¿está logueado?)"))
         if envoltorio.get("is_error"):
-            raise ErrorIA(str(envoltorio.get("result") or "error de Claude")[:200])
+            raise ErrorIA(str(envoltorio.get("result") or tr("error de Claude"))[:200])
         return str(envoltorio.get("result", ""))
 
     def cancelar(self):
@@ -307,11 +309,11 @@ def _post(url, cuerpo, headers, timeout):
             det = ""
         raise ErrorIA(f"HTTP {e.code}" + (f": {str(det)[:160]}" if det else ""))
     except urllib.error.URLError as e:
-        raise ErrorIA(f"no me pude conectar ({e.reason})")
+        raise ErrorIA(tr("no me pude conectar ({motivo})", motivo=e.reason))
     except TimeoutError:
-        raise ErrorIA("tardó demasiado")
+        raise ErrorIA(tr("tardó demasiado"))
     except ValueError:
-        raise ErrorIA("respuesta que no es JSON")
+        raise ErrorIA(tr("respuesta que no es JSON"))
 
 
 class AnthropicAPI(Proveedor):
@@ -319,7 +321,7 @@ class AnthropicAPI(Proveedor):
 
     def generar(self, sistema, mensaje, timeout=TIMEOUT):
         if not self.key:
-            raise ErrorIA("falta la API key de Anthropic")
+            raise ErrorIA(tr("falta la API key de Anthropic"))
         d = _post(f"{self.url or PROVEEDORES['anthropic']['url']}/v1/messages",
                   {"model": self.modelo, "max_tokens": 2000, "system": sistema,
                    "messages": [{"role": "user", "content": mensaje}]},
@@ -327,7 +329,7 @@ class AnthropicAPI(Proveedor):
         partes = [b.get("text", "") for b in d.get("content") or [] if isinstance(b, dict)
                   and b.get("type") == "text"]
         if not partes:
-            raise ErrorIA("la API no devolvió texto")
+            raise ErrorIA(tr("la API no devolvió texto"))
         return "".join(partes)
 
 
@@ -336,9 +338,9 @@ class CompatibleOpenAI(Proveedor):
 
     def generar(self, sistema, mensaje, timeout=TIMEOUT):
         if not self.url:
-            raise ErrorIA("falta la URL del servidor")
+            raise ErrorIA(tr("falta la URL del servidor"))
         if not self.modelo:
-            raise ErrorIA("falta el modelo")
+            raise ErrorIA(tr("falta el modelo"))
         headers = {"Authorization": f"Bearer {self.key}"} if self.key else {}
         d = _post(f"{self.url}/chat/completions",
                   {"model": self.modelo, "temperature": 0.2,
@@ -347,7 +349,7 @@ class CompatibleOpenAI(Proveedor):
         try:
             return str(d["choices"][0]["message"]["content"] or "")
         except (KeyError, IndexError, TypeError):
-            raise ErrorIA("respuesta sin texto")
+            raise ErrorIA(tr("respuesta sin texto"))
 
 
 CLASES = {"claude_code": ClaudeCode, "anthropic": AnthropicAPI, "openai": CompatibleOpenAI}
@@ -367,11 +369,11 @@ def extraer_json(texto):
     texto = str(texto or "")
     a, b = texto.find("{"), texto.rfind("}")
     if a < 0 or b < a:
-        raise ErrorIA("la respuesta no trae un plan")
+        raise ErrorIA(tr("la respuesta no trae un plan"))
     try:
         return json.loads(texto[a:b + 1])
     except ValueError:
-        raise ErrorIA("la respuesta trae un JSON roto")
+        raise ErrorIA(tr("la respuesta trae un JSON roto"))
 
 
 def probar(cfg_ia, timeout=60):
@@ -384,4 +386,5 @@ def probar(cfg_ia, timeout=60):
         extraer_json(r)
     except Exception as e:
         return False, str(e) or type(e).__name__
-    return True, f"Responde bien · {time.monotonic() - t0:.1f} s".replace(".", ",")
+    seg = f"{time.monotonic() - t0:.1f}".replace(".", elegir(",", "."))
+    return True, tr("Responde bien · {segundos} s", segundos=seg)

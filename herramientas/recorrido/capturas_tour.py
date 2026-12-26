@@ -119,7 +119,7 @@ for pid in pids[: nb.value // 4]:
         k32.CloseHandle(h_)
 # --- tareas
 ahora = time.time()
-a = d.nueva("Informe DLP para el cliente", "Armar el resumen de incidentes de noviembre", 45, False)
+a = d.nueva("Informe trimestral para el cliente", "Armar el resumen de resultados de noviembre", 45, False)
 d.empezar(a)
 a["segs"] = [[ahora - 21 * 60, None]]
 a["apps"] = {"excel.exe": 760.0, "ms-teams.exe": 230.0, "claude.exe": 180.0, "msedge.exe#trabajo": 70.0}
@@ -127,7 +127,7 @@ b = d.nueva("Mails del día", "", 20, False)
 b["segs"] = [[ahora - 5000, ahora - 4300]]
 b["estado"] = "pausa"
 d.nueva("Reunión de equipo", "", 30, False, hora="16:00")
-d.nueva("Revisar políticas de DLP", "", 30, False)
+d.nueva("Revisar el presupuesto", "", 30, False)
 d.nueva("Curso de IA", "", 45, False)
 h = d.nueva("Daily", "", 15, False)
 h["segs"] = [[ahora - 9000, ahora - 8000]]

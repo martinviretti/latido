@@ -1,4 +1,5 @@
 import json, os, sys, tempfile, time, urllib.request
+os.environ.setdefault("LATIDO_IDIOMA", "es")  # las pruebas comparan textos en español
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
 import enfoque as E, presencia as P, navegador as N
 

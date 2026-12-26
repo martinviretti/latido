@@ -37,6 +37,8 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QButtonGroup, QFr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rutas as R  # dónde vive cada cosa: código, instalado o pruebas
+from idioma import tr, elegir, INGLES
+import idioma as IDI
 BASE = R.APP
 try:  # la voz es opcional: si algo falta, Latido anda igual sin micrófono
     import voz as VOZ
@@ -96,11 +98,14 @@ LUZ, OSCURO = "#7d7f92", "#0e0e14"   # relieve: borde claro arriba-izquierda, os
 TERRA, TERRA_CLARO = "#d97757", "#ec9a74"
 LCD = "#060a07"
 BOTON90 = "#4a4c5c"
-ESTADOS = {"plan": "Planificada", "activa": "En curso", "pausa": "En pausa", "hecha": "Hecha"}
+ESTADOS = {"plan": tr("Planificada"), "activa": tr("En curso"), "pausa": tr("En pausa"), "hecha": tr("Hecha")}
 COLOR_ESTADO = {"plan": TXT2, "activa": VERDE, "pausa": AMBAR, "hecha": AZUL}
-DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
-MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
-         "octubre", "noviembre", "diciembre"]
+DIAS = elegir(["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"],
+              ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"])
+MESES = elegir(["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+                "octubre", "noviembre", "diciembre"],
+               ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+                "October", "November", "December"])
 
 
 def color_carga(n):
@@ -328,7 +333,8 @@ def fmt_resta(seg):
 
 
 def texto_resta(seg):
-    return f"quedan {fmt_dur(seg)}" if seg >= 0 else f"te pasaste {fmt_dur(-seg)}"
+    return tr("quedan {duracion}", duracion=fmt_dur(seg)) if seg >= 0 else \
+        tr("te pasaste {duracion}", duracion=fmt_dur(-seg))
 
 
 def fmt_reloj(seg):
@@ -344,7 +350,7 @@ def fmt_dur(seg):
 
 
 def fecha_larga(f):
-    return f"{DIAS[f.weekday()]} {f.day} de {MESES[f.month - 1]}"
+    return tr("{dia} {numero} de {mes}", dia=DIAS[f.weekday()], numero=f.day, mes=MESES[f.month - 1])
 
 
 def fin_del_dia(f):
@@ -377,8 +383,9 @@ def apartar_danado(ruta, motivo):
     except Exception:
         destino = ruta
     registro("archivo dañado:", ruta.name, "->", destino.name, "|", motivo)
-    AVISOS_INICIO.append(f"<b>No pude leer {html.escape(ruta.name)}</b><br>Lo guardé aparte como "
-                         f"{html.escape(destino.name)} para no perder nada.")
+    AVISOS_INICIO.append(tr("<b>No pude leer {archivo}</b><br>Lo guardé aparte como "
+                            "{copia} para no perder nada.", archivo=html.escape(ruta.name),
+                            copia=html.escape(destino.name)))
     return destino
 
 
@@ -391,6 +398,9 @@ def esc(x):
 
 MULETILLAS = {"nada", "eh", "este", "bueno", "ok", "okay", "gracias", "listo", "dale", "si", "sí", "no",
               "ah", "mm", "mmm", "em", "o", "y", "a", "che", "hola", "chau", "perdón", "perdon"}
+if INGLES:  # muletillas en inglés (Whisper transcribe en el idioma de la app)
+    MULETILLAS |= {"um", "uh", "hmm", "so", "well", "yeah", "yes", "thanks", "thank", "you", "hi", "hello", "bye",
+                   "sorry", "nothing", "done", "the", "and", "oh", "like"}
 
 
 def es_ruido(titulo):
@@ -402,6 +412,8 @@ def es_ruido(titulo):
 
 VACIAS = {"de", "del", "la", "el", "los", "las", "con", "para", "por", "a", "al", "un", "una", "y",
           "o", "en", "mi", "lo", "que", "se", "su", "sus", "le"}
+if INGLES:
+    VACIAS |= {"the", "of", "to", "for", "with", "on", "in", "at", "an", "and", "or", "my", "by", "from", "it"}
 
 
 def parecidas(nombre, tareas, n=3):
@@ -707,33 +719,37 @@ def md_dia(dia):
     m = metricas(ts, tope)
     hechas = [t for t in ts if t["estado"] == "hecha"]
     con_tiempo = [t for t in ts if t["segs"]]
-    L = [f"# {fecha_larga(dia.fecha).capitalize()} de {dia.fecha.year}", ""]
+    fecha = fecha_larga(dia.fecha)
+    L = [tr("# {fecha} de {anio}", fecha=fecha[:1].upper() + fecha[1:], anio=dia.fecha.year), ""]
     if dia.fecha == date.today():
-        L += [f"_Actualizado a las {datetime.now():%H:%M} (se reescribe solo mientras Latido está abierto)_", ""]
+        L += [tr("_Actualizado a las {hora} (se reescribe solo mientras Latido está abierto)_",
+                hora=f"{datetime.now():%H:%M}"), ""]
 
-    pct = f" ({int(m['paralelo'] / m['union'] * 100)}% del tiempo)" if m["union"] else ""
-    L += ["## Resumen", "",
-          f"- **Tiempo dedicado:** {fmt_dur(m['union'])}",
-          f"- **Con 2 o más tareas a la vez:** {fmt_dur(m['paralelo'])}{pct}",
-          f"- **Máximo de tareas a la vez:** {m['max']}",
-          f"- **Hechas:** {len(hechas)} de {len(ts)}"]
+    pct = tr(" ({porcentaje}% del tiempo)", porcentaje=int(m['paralelo'] / m['union'] * 100)) if m["union"] else ""
+    L += [tr("## Resumen"), "",
+          tr("- **Tiempo dedicado:** {duracion}", duracion=fmt_dur(m['union'])),
+          tr("- **Con 2 o más tareas a la vez:** {duracion}{porcentaje}", duracion=fmt_dur(m['paralelo']),
+             porcentaje=pct),
+          tr("- **Máximo de tareas a la vez:** {maximo}", maximo=m['max']),
+          tr("- **Hechas:** {hechas} de {total}", hechas=len(hechas), total=len(ts))]
     if con_tiempo:
         e_tot = sum(t["estimado"] * 60 for t in con_tiempo)
         r_tot = sum(transcurrido(t, tope) for t in con_tiempo)
         if e_tot:
             dv = (r_tot - e_tot) / e_tot * 100
-            L.append(f"- **Estimación:** estimaste {fmt_dur(e_tot)}, te llevó {fmt_dur(r_tot)} "
-                     f"({'+' if dv >= 0 else '−'}{abs(int(dv))}%)")
+            L.append(tr("- **Estimación:** estimaste {estimado}, te llevó {real} ({desvio}%)",
+                        estimado=fmt_dur(e_tot), real=fmt_dur(r_tot),
+                        desvio=f"{'+' if dv >= 0 else '−'}{abs(int(dv))}"))
         top = max(con_tiempo, key=lambda t: transcurrido(t, tope))
-        L.append(f"- **A lo que más tiempo le dedicaste:** {top['titulo']}")
+        L.append(tr("- **A lo que más tiempo le dedicaste:** {tarea}", tarea=top['titulo']))
 
     orden = sorted(ts, key=lambda t: (t["estado"] == "plan", hora_plan(t, dia.fecha) or "",
                                       primer_inicio(t)))
-    L += ["", "## Tareas", ""]
+    L += ["", tr("## Tareas"), ""]
     if not ts:
-        L.append("_Sin tareas._")
+        L.append(tr("_Sin tareas._"))
     else:
-        L += ["| Tarea | Plan | Estado | Estimado | Real | Diferencia | Cómo voy |",
+        L += [tr("| Tarea | Plan | Estado | Estimado | Real | Diferencia | Cómo voy |"),
               "|---|---|---|---|---|---|---|"]
         for t in orden:
             real = transcurrido(t, tope)
@@ -754,27 +770,29 @@ def md_dia(dia):
                 bloques.append([a, b, n])
     bloques = [x for x in bloques if x[1] - x[0] >= 60]
     if bloques:
-        L += ["", "## Momentos con varias cosas a la vez", ""]
+        L += ["", tr("## Momentos con varias cosas a la vez"), ""]
         for a, b, n in bloques:
-            L.append(f"- {_hora(a)}–{_hora(b)} · {fmt_dur(b - a)} · hasta {n} a la vez")
+            L.append(tr("- {desde}–{hasta} · {duracion} · hasta {cantidad} a la vez", desde=_hora(a),
+                        hasta=_hora(b), duracion=fmt_dur(b - a), cantidad=n))
 
     if ts:
-        L += ["", "## Detalle", ""]
+        L += ["", tr("## Detalle"), ""]
         for t in orden:
             real = transcurrido(t, tope)
             L += [f"### {t['titulo']}", "",
-                  f"- **Estado:** {ESTADOS[t['estado']]} · **Cómo voy:** {t.get('progreso', 0)}%",
-                  f"- **Estimado:** {fmt_dur(t['estimado'] * 60)} · **Real:** "
-                  f"{fmt_dur(real) if t['segs'] else '—'}"]
+                  tr("- **Estado:** {estado} · **Cómo voy:** {progreso}%", estado=ESTADOS[t['estado']],
+                     progreso=t.get('progreso', 0)),
+                  tr("- **Estimado:** {estimado} · **Real:** {real}", estimado=fmt_dur(t['estimado'] * 60),
+                     real=fmt_dur(real) if t['segs'] else '—')]
             if hora_plan(t, dia.fecha):
-                L.append(f"- **Planificada para:** {hora_plan(t, dia.fecha)}")
+                L.append(tr("- **Planificada para:** {hora}", hora=hora_plan(t, dia.fecha)))
             if t["segs"]:
-                tramos = ", ".join(f"{_hora(a)}–{_hora(b) if b else 'en curso'}" for a, b in t["segs"])
-                L.append(f"- **Tramos:** {tramos}")
+                tramos = ", ".join(f"{_hora(a)}–{_hora(b) if b else tr('en curso')}" for a, b in t["segs"])
+                L.append(tr("- **Tramos:** {tramos}", tramos=tramos))
             if texto_actividad(t, 5):
-                L.append(f"- **En qué la usaste:** {texto_actividad(t, 5)}")
+                L.append(tr("- **En qué la usaste:** {programas}", programas=texto_actividad(t, 5)))
             if t.get("de_antes"):
-                L.append("- _Venía de un día anterior_")
+                L.append(tr("- _Venía de un día anterior_"))
             if t.get("desc"):
                 L += [""] + [f"> {linea}" if linea else ">" for linea in t["desc"].splitlines()]
             L.append("")
@@ -828,12 +846,13 @@ def escribir_indice():
         r = resumen_dia(f, dias[f])
         if not r:
             continue
-        nombre = f"{DIAS[f.weekday()][:3]} {f.day}/{f.month}/{f.year}"
+        nombre = tr("{dia} {d}/{m}/{anio}", dia=DIAS[f.weekday()][:3], d=f.day, m=f.month, anio=f.year)
         filas.append(f"| [{nombre}]({f.isoformat()}.md) | {fmt_dur(r['union'])} | "
-                     f"{fmt_dur(r['paralelo'])} | {r['max']} | {r['hechas']} de {r['total']} |")
-    L = ["# Historial de Latido", "",
-         "Un archivo por día. Se actualiza solo mientras Latido está abierto.", "",
-         "| Día | Tiempo dedicado | 2+ a la vez | Máx. a la vez | Hechas |",
+                     f"{fmt_dur(r['paralelo'])} | {r['max']} | "
+                     + tr("{hechas} de {total}", hechas=r['hechas'], total=r['total']) + " |")
+    L = [tr("# Historial de Latido"), "",
+         tr("Un archivo por día. Se actualiza solo mientras Latido está abierto."), "",
+         tr("| Día | Tiempo dedicado | 2+ a la vez | Máx. a la vez | Hechas |"),
          "|---|---|---|---|---|"] + filas
     texto = "\n".join(L) + "\n"
     if texto != _INDICE_TXT[0]:
@@ -1450,12 +1469,14 @@ def texto_estado(t, ahora=None):
     resta = est - transcurrido(t, ahora)
     hp = hora_plan(t) if t["estado"] == "plan" else None
     if t["estado"] == "activa":
-        return "En curso · " + texto_resta(resta)
+        return tr("En curso · {resta}", resta=texto_resta(resta))
     if t["estado"] == "pausa":
-        return "En pausa · " + texto_resta(resta)
+        return tr("En pausa · {resta}", resta=texto_resta(resta))
     if t["estado"] == "hecha":
-        return "Hecha"
-    return (f"Planificada a las {hp}" if hp else "Para hacer") + f" · {fmt_dur(est)}"
+        return tr("Hecha")
+    if hp:
+        return tr("Planificada a las {hora} · {duracion}", hora=hp, duracion=fmt_dur(est))
+    return tr("Para hacer · {duracion}", duracion=fmt_dur(est))
 
 
 def texto_plano(html_txt):
@@ -1578,12 +1599,12 @@ class Rotulos(QWidget):
             elif obj == "nuevo":
                 rr = QRectF(8, cy - 12, self.ANCHO - 12, 24)
                 self._panel(p, rr)
-                self._texto(p, rr.adjusted(10, 0, -8, 0), "+ Nueva tarea · tocá el círculo", 12, TXT2)
+                self._texto(p, rr.adjusted(10, 0, -8, 0), tr("+ Nueva tarea · tocá el círculo"), 12, TXT2)
                 self.zonas.append((rr, ("nueva",)))
             elif obj == "mas":
                 rr = QRectF(8, cy - 12, self.ANCHO - 12, 24)
                 self._panel(p, rr)
-                self._texto(p, rr.adjusted(10, 0, -8, 0), f"+{len(col.ocultas)} tareas más · tocá para verlas",
+                self._texto(p, rr.adjusted(10, 0, -8, 0), tr("+{cantidad} tareas más · tocá para verlas", cantidad=len(col.ocultas)),
                             12, TXT2)
                 self.zonas.append((rr, ("mas",)))
             else:
@@ -1614,8 +1635,9 @@ class Rotulos(QWidget):
             self._texto(p, QRectF(txt.left(), txt.top() + 3, txt.width(), txt.height() / 2 - 2),
                         t["titulo"], 13, TXT, True)
             sub = texto_estado(t, ahora)
+            pasada = t["estado"] in ("activa", "pausa") and transcurrido(t, ahora) > t["estimado"] * 60
             self._texto(p, QRectF(txt.left(), txt.center().y(), txt.width(), txt.height() / 2 - 3), sub,
-                        11, ROJO if "te pasaste" in sub else TXT2)
+                        11, ROJO if pasada else TXT2)
         else:
             self._texto(p, txt, f"{t['titulo']} · {texto_estado(t, ahora)}", 12, TXT)
         self.zonas.append((txt, ("abrir", t["id"])))
@@ -1625,20 +1647,24 @@ class Rotulos(QWidget):
         esc = getattr(c, "escucha", "")
         tecla = c.atajos.texto("hablar") if getattr(c, "atajos", None) else ""
         if esc == "abriendo":
-            l1, l2 = "Abriendo el micrófono…", "Esperá el sonido y hablá"
+            l1, l2 = tr("Abriendo el micrófono…"), tr("Esperá el sonido y hablá")
         elif esc == "grabando":
-            l1 = "Te escucho…"
-            l2 = f"Soltá {tecla} cuando termines" if tecla else "Callate un segundo para terminar"
+            l1 = tr("Te escucho…")
+            l2 = tr("Soltá {tecla} cuando termines", tecla=tecla) if tecla else tr("Callate un segundo para terminar")
         elif esc == "procesando":
-            l1, l2 = "Pensando…", "Ya casi"
+            l1, l2 = tr("Pensando…"), tr("Ya casi")
         elif not self.por_mouse:
             return
         else:
             m = metricas(c.dia.tareas, time.time())
             hechas = sum(1 for t in c.dia.tareas if t["estado"] == "hecha")
-            l1 = (f"{hechas} hecha{'s' if hechas != 1 else ''} · {fmt_dur(m['union'])} en tareas"
-                  if c.dia.tareas else "Sin tareas todavía")
-            l2 = (f"Mantené {tecla} y decí la tarea" if tecla else "Tocá a Clawd para el menú")
+            if not c.dia.tareas:
+                l1 = tr("Sin tareas todavía")
+            elif hechas == 1:
+                l1 = tr("1 hecha · {duracion} en tareas", duracion=fmt_dur(m['union']))
+            else:
+                l1 = tr("{hechas} hechas · {duracion} en tareas", hechas=hechas, duracion=fmt_dur(m['union']))
+            l2 = (tr("Mantené {tecla} y decí la tarea", tecla=tecla) if tecla else tr("Tocá a Clawd para el menú"))
         alto = 46
         rr = QRectF(4, cy - alto / 2, self.ANCHO - 8, alto)
         self._panel(p, rr, ROJO if esc in ("abriendo", "grabando") else None)
@@ -1912,7 +1938,7 @@ class BotonMic(QWidget):
         self.voz = ctrl.voz
         if self.voz is None:
             self.modo = "error"
-            self.setToolTip("La voz no está disponible: " + (VOZ_ERROR or "sin módulo"))
+            self.setToolTip(tr("La voz no está disponible: {motivo}", motivo=VOZ_ERROR or tr("sin módulo")))
         else:
             self.voz.abriendo.connect(self._abriendo)
             self.voz.grabando.connect(self._grabando)
@@ -1922,9 +1948,9 @@ class BotonMic(QWidget):
             self.voz.fallo.connect(self._fallo)
             if self.voz.st == "error":
                 self.modo = "error"
-                self.setToolTip("La voz no está disponible: " + self.voz.motivo)
+                self.setToolTip(tr("La voz no está disponible: {motivo}", motivo=self.voz.motivo))
             else:
-                self.setToolTip("Hablá: tocá y contame (corta solo cuando te callás)")
+                self.setToolTip(tr("Hablá: tocá y contame (corta solo cuando te callás)"))
         self._anim = QTimer(self)
         self._anim.timeout.connect(self.update)
 
@@ -1980,14 +2006,14 @@ class BotonMic(QWidget):
     def _abriendo(self, destino):
         if destino is self:
             self._set("grabando")
-            self._decir("Un segundo… hablá después del bip")
+            self._decir(tr("Un segundo… hablá después del bip"))
 
     def _grabando(self, destino, on):
         if destino is not self:
             return
         if on:
             self._set("grabando")
-            self._decir("Te escucho…  cuando termines, callate un segundo (o tocá de nuevo)")
+            self._decir(tr("Te escucho…  cuando termines, callate un segundo (o tocá de nuevo)"))
         elif self.modo == "grabando":
             self._set("listo")
 
@@ -1997,8 +2023,8 @@ class BotonMic(QWidget):
         if on:
             self._set("procesando")
             cargando = self.voz.st == "cargando"
-            self._decir("Preparando la voz (solo la primera vez tarda)…" if cargando
-                        else "Pasando a texto…")
+            self._decir(tr("Preparando la voz (solo la primera vez tarda)…") if cargando
+                        else tr("Pasando a texto…"))
         else:
             self._set("listo")
 
@@ -2088,15 +2114,15 @@ class TarjetaTarea(Tarjeta):
         self.cuerpo.addWidget(self.barra)
         self.cuerpo.addSpacing(4)
 
-        self.cuerpo.addWidget(etiqueta("DESCRIPCIÓN", "mini"))
+        self.cuerpo.addWidget(etiqueta(tr("DESCRIPCIÓN"), "mini"))
         self.desc = QTextEdit()
         self.desc.setPlainText(t.get("desc", ""))
-        self.desc.setPlaceholderText("Qué es, qué falta, links, notas…")
+        self.desc.setPlaceholderText(tr("Qué es, qué falta, links, notas…"))
         self.desc.setFixedHeight(78)
         self.cuerpo.addWidget(self.desc)
 
         self.lbl_prog = etiqueta("", "sub")
-        self.cuerpo.addLayout(fila(etiqueta("CÓMO VOY", "mini"), "stretch", self.lbl_prog))
+        self.cuerpo.addLayout(fila(etiqueta(tr("CÓMO VOY"), "mini"), "stretch", self.lbl_prog))
         self.slider = QSlider(Qt.Horizontal)
         self.slider.setRange(0, 100)
         self.slider.setSingleStep(5)
@@ -2107,7 +2133,7 @@ class TarjetaTarea(Tarjeta):
         self.slider.valueChanged.connect(self._prog)
         self.cuerpo.addWidget(self.slider)
 
-        self.lbl_act_t = etiqueta("EN QUÉ LA USASTE", "mini")
+        self.lbl_act_t = etiqueta(tr("EN QUÉ LA USASTE"), "mini")
         self.lbl_act_tot = etiqueta("", "sub")
         self.cuerpo.addLayout(fila(self.lbl_act_t, "stretch", self.lbl_act_tot))
         self.lista_act = ListaProgramas()
@@ -2116,7 +2142,7 @@ class TarjetaTarea(Tarjeta):
         self.cuerpo.addWidget(self.lbl_act)
         self._act_firma = None
 
-        self.cuerpo.addWidget(etiqueta("ESTIMADO", "mini"))
+        self.cuerpo.addWidget(etiqueta(tr("ESTIMADO"), "mini"))
         self.minutos = ElegirMinutos(t["estimado"])
         self.minutos.spin.valueChanged.connect(self._estimado)
         self.cuerpo.addWidget(self.minutos)
@@ -2130,14 +2156,14 @@ class TarjetaTarea(Tarjeta):
             self.hora.setValidator(QRegularExpressionValidator(
                 QRegularExpression(r"^(([01]?\d|2[0-3]):[0-5]\d)?$")))
             self.hora.editingFinished.connect(self._hora)
-            self.cuerpo.addLayout(fila(etiqueta("PLANIFICADA PARA LAS", "mini"), self.hora,
+            self.cuerpo.addLayout(fila(etiqueta(tr("PLANIFICADA PARA LAS"), "mini"), self.hora,
                                        "stretch"))
 
         self.cuerpo.addSpacing(6)
         self.btn_main = boton("", self._principal)
-        self.btn_fin = boton("✓  Terminar", self._terminar)
+        self.btn_fin = boton(tr("✓  Terminar"), self._terminar)
         self.cuerpo.addLayout(fila(self.btn_main, self.btn_fin, "stretch",
-                                   boton("Borrar", self._borrar, "texto")))
+                                   boton(tr("Borrar"), self._borrar, "texto")))
 
         self._refrescar()
         reloj = QTimer(self)
@@ -2158,14 +2184,18 @@ class TarjetaTarea(Tarjeta):
         if tot < 60:
             self.lista_act.poner([], 0)
             self.lbl_act_tot.setText("")
-            self.lbl_act.setText("Todavía no hay datos: lo voy anotando mientras la tarea corre y usás la compu.")
+            self.lbl_act.setText(tr("Todavía no hay datos: lo voy anotando mientras la tarea corre y usás la compu."))
         else:
             filas = [(p, nombre_programa(p), s, COLOR_TRABAJO[ENF.tipo_de(p)], 0) for p, s in top]
             self.lista_act.poner(filas, tot)
-            self.lbl_act_tot.setText(ENF.fmt_h(tot) + " medidos")
+            self.lbl_act_tot.setText(tr("{duracion} medidos", duracion=ENF.fmt_h(tot)))
             resto = len(self.t.get("apps") or {}) - len(top)
-            self.lbl_act.setText((f"+ {resto} programa{'s' if resto != 1 else ''} más. " if resto > 0 else "")
-                                 + "Cuenta solo el tiempo en que usaste la compu con la tarea corriendo.")
+            cuenta = tr("Cuenta solo el tiempo en que usaste la compu con la tarea corriendo.")
+            if resto == 1:
+                cuenta = tr("+ 1 programa más. {aclaracion}", aclaracion=cuenta)
+            elif resto > 1:
+                cuenta = tr("+ {cantidad} programas más. {aclaracion}", cantidad=resto, aclaracion=cuenta)
+            self.lbl_act.setText(cuenta)
         self.adjustSize()
 
     def _refrescar(self):
@@ -2180,17 +2210,20 @@ class TarjetaTarea(Tarjeta):
         self.de.setAlignment((Qt.AlignLeft if sin_empezar else Qt.AlignRight) | Qt.AlignVCenter)
         if sin_empezar:
             hp = hora_plan(t)
-            self.de.setText(f"Todavía no la empezaste · estimaste {fmt_dur(est)}"
-                            + (f" · a las {hp}" if hp else ""))
+            if hp:
+                self.de.setText(tr("Todavía no la empezaste · estimaste {duracion} · a las {hora}",
+                                   duracion=fmt_dur(est), hora=hp))
+            else:
+                self.de.setText(tr("Todavía no la empezaste · estimaste {duracion}", duracion=fmt_dur(est)))
         elif resta >= 0:
             self.reloj.setText(fmt_reloj(resta))
             self.reloj.setStyleSheet("")
-            self.de.setText(f"quedan · llevás {fmt_dur(el)}<br>de ~{fmt_dur(est)}")
+            self.de.setText(tr("quedan · llevás {llevas}<br>de ~{estimado}", llevas=fmt_dur(el), estimado=fmt_dur(est)))
         else:
             self.reloj.setText("+" + fmt_reloj(-resta))
             self.reloj.setStyleSheet(f"color: {ROJO};")
-            self.de.setText(f"<span style='color:{ROJO}'>te pasaste</span> · llevás "
-                            f"{fmt_dur(el)}<br>de ~{fmt_dur(est)}")
+            self.de.setText(tr("<span style='color:{color}'>te pasaste</span> · llevás {llevas}<br>de ~{estimado}",
+                               color=ROJO, llevas=fmt_dur(el), estimado=fmt_dur(est)))
         self.barra.frac = 1.0001 if frac > 1 else max(0.0, 1 - frac)  # se vacía hasta 0
         self.barra.update()
         self._refrescar_actividad(sin_empezar)
@@ -2200,10 +2233,10 @@ class TarjetaTarea(Tarjeta):
         self.chip_estado.setStyleSheet(
             f"color: {c}; border: 1px solid {c}; border-radius: {0 if RETRO else 10}px; padding: 2px 8px; font-size: 11px;")
         if t["estado"] == "activa":
-            self.btn_main.setText("❚❚  Pausar")
+            self.btn_main.setText(tr("❚❚  Pausar"))
             self.btn_main.setObjectName("pausa")
         else:
-            self.btn_main.setText("▶︎  Reanudar" if t["segs"] else "▶︎  Empezar")
+            self.btn_main.setText(tr("▶︎  Reanudar") if t["segs"] else tr("▶︎  Empezar"))
             self.btn_main.setObjectName("primario")
         self.btn_main.style().unpolish(self.btn_main)
         self.btn_main.style().polish(self.btn_main)
@@ -2263,16 +2296,16 @@ class DialogoNueva(Tarjeta):
         self.ctrl, self.planificar = ctrl, planificar
         self.acento = AZUL if planificar else VERDE
 
-        tit = "Cargar el plan a mano" if planificar else "Nueva tarea"
+        tit = tr("Cargar el plan a mano") if planificar else tr("Nueva tarea")
         self.cuerpo.addLayout(fila(etiqueta(tit, "h1"), "stretch", boton("×", self.close, "cerrar")))
         if planificar:
-            s = etiqueta("Cargá lo que pensás hacer hoy. Aparecen como puntos punteados: "
-                         "tocá uno para empezarlo.", "sub")
+            s = etiqueta(tr("Cargá lo que pensás hacer hoy. Aparecen como puntos punteados: "
+                            "tocá uno para empezarlo."), "sub")
             s.setWordWrap(True)
             self.cuerpo.addWidget(s)
 
         self.titulo = QLineEdit()
-        self.titulo.setPlaceholderText("¿Qué vas a hacer?  Escribilo o tocá el micrófono")
+        self.titulo.setPlaceholderText(tr("¿Qué vas a hacer?  Escribilo o tocá el micrófono"))
         self.titulo.returnPressed.connect(self._principal)
         self.aviso = etiqueta("", "aviso")
         self.aviso.setWordWrap(True)
@@ -2283,10 +2316,10 @@ class DialogoNueva(Tarjeta):
         if con_voz:
             QTimer.singleShot(200, self.mic.grabar)
         self.desc = QTextEdit()
-        self.desc.setPlaceholderText("Detalle (opcional)")
+        self.desc.setPlaceholderText(tr("Detalle (opcional)"))
         self.desc.setFixedHeight(58)
         self.cuerpo.addWidget(self.desc)
-        self.cuerpo.addWidget(etiqueta("¿CUÁNTO ESTIMÁS?", "mini"))
+        self.cuerpo.addWidget(etiqueta(tr("¿CUÁNTO ESTIMÁS?"), "mini"))
         self.minutos = ElegirMinutos(30)
         self.cuerpo.addWidget(self.minutos)
 
@@ -2298,11 +2331,11 @@ class DialogoNueva(Tarjeta):
 
         self.cuerpo.addSpacing(6)
         if planificar:
-            self.cuerpo.addLayout(fila(boton("+  Agregar al plan", self._principal, "primario"),
-                                       "stretch", boton("Listo", self.close)))
+            self.cuerpo.addLayout(fila(boton(tr("+  Agregar al plan"), self._principal, "primario"),
+                                       "stretch", boton(tr("Listo"), self.close)))
         else:
-            self.cuerpo.addLayout(fila(boton("▶︎  Empezar ahora", self._principal, "primario"),
-                                       boton("Planificar para después", self._secundario), "stretch"))
+            self.cuerpo.addLayout(fila(boton(tr("▶︎  Empezar ahora"), self._principal, "primario"),
+                                       boton(tr("Planificar para después"), self._secundario), "stretch"))
         QTimer.singleShot(0, self.titulo.setFocus)
 
     def _leer(self):
@@ -2329,8 +2362,12 @@ class DialogoNueva(Tarjeta):
 
     def _decir_listo(self, titulo, minutos):
         extra = f" · ~{fmt_dur(minutos * 60)}" if minutos else ""
-        accion_ = "Enter para agregarla" if self.planificar else "Enter para empezarla"
-        self.aviso.setText(f"Entendí: <b>{titulo}</b>{extra}.  {accion_}, o corregí lo que haga falta.")
+        if self.planificar:
+            self.aviso.setText(tr("Entendí: <b>{titulo}</b>{extra}.  Enter para agregarla, o corregí lo que "
+                                  "haga falta.", titulo=titulo, extra=extra))
+        else:
+            self.aviso.setText(tr("Entendí: <b>{titulo}</b>{extra}.  Enter para empezarla, o corregí lo que "
+                                  "haga falta.", titulo=titulo, extra=extra))
         self.aviso.setStyleSheet(f"color: {TXT2};")
         self.aviso.show()
         QTimer.singleShot(0, self.adjustSize)
@@ -2346,7 +2383,7 @@ class DialogoNueva(Tarjeta):
         if self.planificar:
             self.ctrl.nueva(*d, empezar=False)
             self.agregadas.append(f"• {d[0]}  (~{fmt_dur(d[2] * 60)})")
-            self.lista.setText("Agregadas:<br>" + "<br>".join(self.agregadas[-6:]))
+            self.lista.setText(tr("Agregadas:") + "<br>" + "<br>".join(self.agregadas[-6:]))
             self.lista.show()
             self.aviso.hide()
             self.titulo.clear()
@@ -2385,7 +2422,7 @@ class FilaPlan(QWidget):
         q = QTime.fromString(t.get("inicio") or "", "HH:mm")
         self.hora.setTime(q if q.isValid() else QTime.currentTime())
         self.titulo = QLineEdit(t.get("titulo", ""))
-        self.titulo.setPlaceholderText("Tarea")
+        self.titulo.setPlaceholderText(tr("Tarea"))
         if self.desc:
             self.titulo.setToolTip(self.desc)
         self.min = QSpinBox()
@@ -2424,7 +2461,7 @@ class VentanaPlan(Tarjeta):
         self.filas = []
         self.dia_plan = "hoy"
         self.t_pedido = 0.0
-        self.cuerpo.addLayout(fila(etiqueta("Planificar el día", "h1"), "stretch",
+        self.cuerpo.addLayout(fila(etiqueta(tr("Planificar el día"), "h1"), "stretch",
                                    boton("×", self.close, "cerrar")))
 
         # 1) contar el día
@@ -2432,8 +2469,8 @@ class VentanaPlan(Tarjeta):
         v = QVBoxLayout(self.caja_in)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(8)
-        s = etiqueta("Contame qué querés hacer, como te salga: horarios, cuánto le querés dedicar a "
-                     "cada cosa, en qué orden. Yo te propongo el plan y después lo corregís.", "sub")
+        s = etiqueta(tr("Contame qué querés hacer, como te salga: horarios, cuánto le querés dedicar a "
+                        "cada cosa, en qué orden. Yo te propongo el plan y después lo corregís."), "sub")
         s.setWordWrap(True)
         v.addWidget(s)
         self.aviso = etiqueta("", "aviso")
@@ -2442,19 +2479,19 @@ class VentanaPlan(Tarjeta):
         self.mic = BotonMic(ctrl, self._dictado, d=46, silencio=2.6, maximo=120, aviso=self.aviso,
                             pista=self._pista)
         self.texto = QTextEdit()
-        self.texto.setPlaceholderText("Ej: \"a las 9:30 la daily, después el informe DLP como hora y "
-                                      "media, a la tarde mails y la propuesta del cliente, quiero "
-                                      "terminar a las 18\"")
+        self.texto.setPlaceholderText(tr("Ej: \"a las 9:30 la daily, después el informe trimestral como hora y "
+                                         "media, a la tarde mails y la propuesta del cliente, quiero "
+                                         "terminar a las 18\""))
         self.texto.setFixedHeight(86)
         v.addLayout(fila(self.mic, self.texto, espacio=10))
         v.addWidget(self.aviso)
-        self.btn_armar = boton("✦  Armar plan", self._armar, "primario")
-        v.addLayout(fila(self.btn_armar, "stretch", boton("Cargar a mano", self._a_mano, "texto2")))
+        self.btn_armar = boton(tr("✦  Armar plan"), self._armar, "primario")
+        v.addLayout(fila(self.btn_armar, "stretch", boton(tr("Cargar a mano"), self._a_mano, "texto2")))
         self.cuerpo.addWidget(self.caja_in)
 
         # 2) esperando a Claude
         self.lbl_pensando = etiqueta("", "aviso")
-        self.btn_cancelar = boton("Cancelar", self._cancelar, "texto2")
+        self.btn_cancelar = boton(tr("Cancelar"), self._cancelar, "texto2")
         self.caja_pens = QWidget()
         hp = QHBoxLayout(self.caja_pens)
         hp.setContentsMargins(0, 0, 0, 0)
@@ -2468,27 +2505,27 @@ class VentanaPlan(Tarjeta):
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(8)
         self.lbl_total = etiqueta("", "sub")
-        v.addLayout(fila(etiqueta("TU PLAN", "mini"), "stretch", self.lbl_total))
+        v.addLayout(fila(etiqueta(tr("TU PLAN"), "mini"), "stretch", self.lbl_total))
         self.nota = etiqueta("", "nota")
         self.nota.setWordWrap(True)
         v.addWidget(self.nota)
         self.lista = QVBoxLayout()
         self.lista.setSpacing(6)
         v.addLayout(self.lista)
-        v.addLayout(fila(boton("+  Agregar tarea", lambda: self._agregar({}), "texto2"), "stretch"))
+        v.addLayout(fila(boton(tr("+  Agregar tarea"), lambda: self._agregar({}), "texto2"), "stretch"))
         self.corr = QLineEdit()
-        self.corr.setPlaceholderText("¿Algo para cambiar? Decilo o escribilo…")
+        self.corr.setPlaceholderText(tr("¿Algo para cambiar? Decilo o escribilo…"))
         self.corr.returnPressed.connect(self._corregir)
         self.aviso2 = etiqueta("", "aviso")
         self.aviso2.setWordWrap(True)
         self.aviso2.hide()
         self.mic2 = BotonMic(ctrl, self._dictado_corr, d=34, silencio=1.8, maximo=40,
                              aviso=self.aviso2, pista=self._pista)
-        v.addLayout(fila(self.corr, self.mic2, boton("Corregir", self._corregir), espacio=6))
+        v.addLayout(fila(self.corr, self.mic2, boton(tr("Corregir"), self._corregir), espacio=6))
         v.addWidget(self.aviso2)
         v.addSpacing(4)
-        v.addLayout(fila(boton("✓  Confirmar plan", self._confirmar, "primario"),
-                         boton("Empezar de nuevo", self._reiniciar, "texto2"), "stretch"))
+        v.addLayout(fila(boton(tr("✓  Confirmar plan"), self._confirmar, "primario"),
+                         boton(tr("Empezar de nuevo"), self._reiniciar, "texto2"), "stretch"))
         self.cuerpo.addWidget(self.caja_prop)
 
         self._tic = QTimer(self)
@@ -2517,7 +2554,8 @@ class VentanaPlan(Tarjeta):
         seg = int(time.time() - self.t_pedido)
         puntos = "." * (1 + int(time.time() * 2) % 3)
         quien = self.ctrl.planificador.nombre() if self.ctrl.planificador is not None else "Claude"
-        self.lbl_pensando.setText(f"Armando tu plan con {quien}{puntos}   {seg} s")
+        self.lbl_pensando.setText(tr("Armando tu plan con {quien}{puntos}   {segundos} s", quien=quien, puntos=puntos,
+                                     segundos=seg))
 
     def _pista(self):  # palabras que Whisper debería reconocer mejor
         return " ".join(t["titulo"] for t in self.ctrl.dia.tareas[-12:])
@@ -2539,11 +2577,11 @@ class VentanaPlan(Tarjeta):
     def _armar(self):
         txt = self.texto.toPlainText().strip()
         if not txt:
-            self.aviso.setText("Contame algo primero: tocá el micrófono o escribilo.")
+            self.aviso.setText(tr("Contame algo primero: tocá el micrófono o escribilo."))
             self.aviso.show()
             return
         if self.ctrl.planificador is None:
-            self._respuesta(dict(VOZ.plan_local(txt), origen="local", error="la voz no cargó")
+            self._respuesta(dict(VOZ.plan_local(txt), origen="local", error=tr("la voz no cargó"))
                             if VOZ else {"tareas": []})
             return
         self._modo("pensando")
@@ -2569,10 +2607,10 @@ class VentanaPlan(Tarjeta):
         if not res.get("tareas"):
             if corrigiendo:
                 self._modo("propuesta")
-                self.nota.setText("No pude aplicar ese cambio, probá decirlo de otra forma.")
+                self.nota.setText(tr("No pude aplicar ese cambio, probá decirlo de otra forma."))
                 return
             self._modo("entrada")
-            self.aviso.setText("No encontré tareas en lo que me contaste. Probá de nuevo.")
+            self.aviso.setText(tr("No encontré tareas en lo que me contaste. Probá de nuevo."))
             self.aviso.setStyleSheet("color: #ff8a8a;")
             self.aviso.show()
             return
@@ -2584,13 +2622,13 @@ class VentanaPlan(Tarjeta):
         for t in sorted(res["tareas"], key=lambda t: t.get("inicio") or "99:99"):
             self._agregar(t, recalcular=False)
         if res.get("origen") == "local":
-            quien = res.get("proveedor") or "la IA"
+            quien = res.get("proveedor") or tr("la IA")
             if corrigiendo:
-                nota = f"No pude hablar con {quien} ({res.get('error', '')}), el cambio no se aplicó. " \
-                       "Corregilo a mano."
+                nota = tr("No pude hablar con {quien} ({error}), el cambio no se aplicó. Corregilo a mano.",
+                          quien=quien, error=res.get('error', ''))
             else:
-                nota = f"No pude hablar con {quien} ({res.get('error', '')}). Te armé una versión " \
-                       "simple: revisala."
+                nota = tr("No pude hablar con {quien} ({error}). Te armé una versión simple: revisala.",
+                          quien=quien, error=res.get('error', ''))
         else:
             nota = res.get("nota", "")
         self.nota.setText(nota)
@@ -2633,11 +2671,13 @@ class VentanaPlan(Tarjeta):
         total = sum(f.min.value() for f in self.filas)
         desde = orden[0].hora.time().toString("HH:mm")
         hasta = QTime(0, 0).addMSecs(min(fin_prev, 86_399_000)).toString("HH:mm")
-        cuando = "mañana · " if self.dia_plan == "manana" else ""
         choca = any(f.hora.property("error") for f in self.filas)
-        self.lbl_total.setText(f"{cuando}{len(self.filas)} tareas · {fmt_dur(total * 60)} · "
-                               f"{desde}–{hasta}" +
-                               ("  <span style='color:#ff8a8a'>· hay horarios que se pisan</span>"
+        resumen = tr("{cantidad} tareas · {duracion} · {desde}–{hasta}", cantidad=len(self.filas),
+                     duracion=fmt_dur(total * 60), desde=desde, hasta=hasta)
+        if self.dia_plan == "manana":
+            resumen = tr("mañana · {resumen}", resumen=resumen)
+        self.lbl_total.setText(resumen +
+                               (tr("  <span style='color:#ff8a8a'>· hay horarios que se pisan</span>")
                                 if choca else ""))
 
     def _confirmar(self):
@@ -2705,7 +2745,7 @@ class LineaDia(QWidget):
         w = self.width()
         if not self.tareas:
             p.setPen(QColor(TXT3))
-            p.drawText(self.rect(), Qt.AlignCenter, "Todavía no empezaste ninguna tarea")
+            p.drawText(self.rect(), Qt.AlignCenter, tr("Todavía no empezaste ninguna tarea"))
             return
         t_min = min(primer_inicio(t) for t in self.tareas)
         t_max = max(max((b if b is not None else self.tope) for _, b in t["segs"]) for t in self.tareas)
@@ -2756,7 +2796,7 @@ class Resumen(Tarjeta):
         self.fecha = date.today()
 
         self.lbl_fecha = etiqueta("", "sub")
-        self.cuerpo.addLayout(fila(etiqueta("Línea de tiempo", "h1"), 10, self.lbl_fecha, "stretch",
+        self.cuerpo.addLayout(fila(etiqueta(tr("Línea de tiempo"), "h1"), 10, self.lbl_fecha, "stretch",
                                    boton("‹", lambda: self.mover(-1), "nav"),
                                    boton("›", lambda: self.mover(1), "nav"),
                                    boton("×", self.close, "cerrar"), espacio=6))
@@ -2764,8 +2804,8 @@ class Resumen(Tarjeta):
         self.tiles = QHBoxLayout()
         self.tiles.setSpacing(8)
         self.kpis = {}
-        for clave, nombre in (("union", "Tiempo en tareas"), ("paralelo", "Con 2 o más a la vez"),
-                              ("max", "Máximo a la vez"), ("hechas", "Hechas")):
+        for clave, nombre in (("union", tr("Tiempo en tareas")), ("paralelo", tr("Con 2 o más a la vez")),
+                              ("max", tr("Máximo a la vez")), ("hechas", tr("Hechas"))):
             fr = QFrame()
             fr.setObjectName("tile")
             v = QVBoxLayout(fr)
@@ -2780,16 +2820,17 @@ class Resumen(Tarjeta):
         self.cuerpo.addLayout(self.tiles)
 
         self.cuerpo.addSpacing(4)
-        self.cuerpo.addWidget(etiqueta("LÍNEA DEL DÍA", "mini"))
+        self.cuerpo.addWidget(etiqueta(tr("LÍNEA DEL DÍA"), "mini"))
         self.linea = LineaDia()
         self.cuerpo.addWidget(self.linea)
-        leyenda = etiqueta(f"Franja de arriba: <span style='color:{VERDE}'>■</span> 1 cosa  "
-                           f"<span style='color:{AMBAR}'>■</span> 2 a la vez  "
-                           f"<span style='color:{ROJO}'>■</span> 3 o más", "sub")
+        leyenda = etiqueta(tr("Franja de arriba: <span style='color:{verde}'>■</span> 1 cosa  "
+                              "<span style='color:{ambar}'>■</span> 2 a la vez  "
+                              "<span style='color:{rojo}'>■</span> 3 o más", verde=VERDE, ambar=AMBAR,
+                              rojo=ROJO), "sub")
         self.cuerpo.addWidget(leyenda)
 
         self.cuerpo.addSpacing(4)
-        self.cuerpo.addWidget(etiqueta("POR TAREA", "mini"))
+        self.cuerpo.addWidget(etiqueta(tr("POR TAREA"), "mini"))
         self.tabla_w = QWidget()
         self.tabla = QGridLayout(self.tabla_w)
         self.tabla.setContentsMargins(0, 0, 0, 0)
@@ -2819,7 +2860,8 @@ class Resumen(Tarjeta):
         ts = dia.tareas
         m = metricas(ts, tope)
         hechas = [t for t in ts if t["estado"] == "hecha"]
-        self.lbl_fecha.setText(("hoy, " if self.fecha == date.today() else "") + fecha_larga(self.fecha))
+        self.lbl_fecha.setText(tr("hoy, {fecha}", fecha=fecha_larga(self.fecha)) if self.fecha == date.today()
+                               else fecha_larga(self.fecha))
         self.kpis["union"].setText(fmt_dur(m["union"]))
         pct = f"  <span style='font-size:12px;color:{TXT2}'>{int(m['paralelo'] / m['union'] * 100)}%</span>" \
             if m["union"] else ""
@@ -2827,14 +2869,16 @@ class Resumen(Tarjeta):
         self.kpis["max"].setText(str(m["max"]))
         self.kpis["max"].setStyleSheet(f"font-size: 20px; font-weight: 600; color: {color_carga(m['max'])};"
                                        if m["max"] >= 2 else "font-size: 20px; font-weight: 600;")
-        self.kpis["hechas"].setText(f"{len(hechas)} <span style='font-size:12px;color:{TXT2}'>de {len(ts)}</span>")
+        self.kpis["hechas"].setText(tr("{hechas} <span style='font-size:12px;color:{color}'>de {total}</span>",
+                                        hechas=len(hechas), color=TXT2, total=len(ts)))
         self.linea.set_datos(ts, tope)
 
         while self.tabla.count():
             w = self.tabla.takeAt(0).widget()
             if w:
                 w.deleteLater()
-        for c, h in enumerate(("", "Tarea", "Estimado", "Real", "Diferencia", "Estado", "Más usado")):
+        for c, h in enumerate(("", tr("Tarea"), tr("Estimado"), tr("Real"), tr("Diferencia"), tr("Estado"),
+                               tr("Más usado"))):
             self.tabla.addWidget(etiqueta(h.upper(), "mini"), 0, c)
         orden = sorted(ts, key=lambda t: (t["estado"] == "plan", primer_inicio(t)))
         for i, t in enumerate(orden, start=1):
@@ -2863,13 +2907,13 @@ class Resumen(Tarjeta):
             top, tot = actividad(t, 1)
             if top and tot >= 60:
                 mu = etiqueta(f"{nombre_programa(top[0][0])} {round(top[0][1] / tot * 100)}%", "sub")
-                mu.setToolTip("En qué la usaste: " + texto_actividad(t, 5))
+                mu.setToolTip(tr("En qué la usaste: {programas}", programas=texto_actividad(t, 5)))
             else:
                 mu = etiqueta("—", "sub")
             self.tabla.addWidget(mu, i, 6)
         self.tabla.setColumnStretch(1, 1)
         if not ts:
-            self.tabla.addWidget(etiqueta("No hay tareas este día.", "sub"), 1, 1, 1, 6)
+            self.tabla.addWidget(etiqueta(tr("No hay tareas este día."), "sub"), 1, 1, 1, 6)
 
         # conclusiones en una línea
         con_tiempo = [t for t in ts if t["segs"]]
@@ -2879,12 +2923,14 @@ class Resumen(Tarjeta):
             r_tot = sum(transcurrido(t, tope) for t in con_tiempo)
             if e_tot:
                 desvio = (r_tot - e_tot) / e_tot * 100
-                partes.append(f"En lo que trabajaste estimaste {fmt_dur(e_tot)} y te llevó "
-                              f"{fmt_dur(r_tot)} ({'+' if desvio >= 0 else '−'}{abs(int(desvio))}%).")
+                partes.append(tr("En lo que trabajaste estimaste {estimado} y te llevó {real} ({desvio}%).",
+                                 estimado=fmt_dur(e_tot), real=fmt_dur(r_tot),
+                                 desvio=f"{'+' if desvio >= 0 else '−'}{abs(int(desvio))}"))
             if m["paralelo"] > 60:
-                partes.append(f"Estuviste {fmt_dur(m['paralelo'])} con 2 o más cosas abiertas a la vez.")
+                partes.append(tr("Estuviste {duracion} con 2 o más cosas abiertas a la vez.",
+                                 duracion=fmt_dur(m['paralelo'])))
             top = max(con_tiempo, key=lambda t: transcurrido(t, tope))
-            partes.append(f"A lo que más tiempo le dedicaste: <b>{top['titulo']}</b>.")
+            partes.append(tr("A lo que más tiempo le dedicaste: <b>{tarea}</b>.", tarea=top['titulo']))
         self.insight.setText(" ".join(partes))
         self.adjustSize()
 
@@ -3013,12 +3059,13 @@ class Atajos(QObject):
         self.soltado.emit(nombre, time.monotonic() - t0)
 
     def texto(self, nombre):
-        return self.textos[nombre] if nombre in self.ok else ""
+        t = self.textos[nombre] if nombre in self.ok else ""
+        return elegir(t, t.replace("Espacio", "Space"))  # solo para mostrar: la config guarda el original
 
 
 # ------------------------------------------------------------------ globito de aviso
 def coma(x, d=1):
-    return f"{x:.{d}f}".replace(".", ",")
+    return f"{x:.{d}f}".replace(".", elegir(",", "."))
 
 
 class Medidor(QWidget):
@@ -3047,9 +3094,9 @@ class Medidor(QWidget):
         f.setPixelSize(11)
         p.setFont(f)
         p.setPen(QColor(TXT2))
-        p.drawText(QRectF(x0, y + h + 8, 90, 16), Qt.AlignLeft, "enfocado")
-        p.drawText(QRectF(xn - 70, y + h + 8, 140, 16), Qt.AlignCenter, "lo normal para vos")
-        p.drawText(QRectF(x1 - 90, y + h + 8, 90, 16), Qt.AlignRight, "muy disperso")
+        p.drawText(QRectF(x0, y + h + 8, 90, 16), Qt.AlignLeft, tr("enfocado"))
+        p.drawText(QRectF(xn - 70, y + h + 8, 140, 16), Qt.AlignCenter, tr("lo normal para vos"))
+        p.drawText(QRectF(x1 - 90, y + h + 8, 90, 16), Qt.AlignRight, tr("muy disperso"))
         if self.ratio is not None:
             xr = x0 + (x1 - x0) * min(self.ratio, self.TOPE) / self.TOPE
             p.setPen(QPen(QColor(BG), 3))
@@ -3058,8 +3105,8 @@ class Medidor(QWidget):
 
 
 COLOR_TIPO = {"activo": AZUL, "reunion": "#2ec4b6", "mirando": "#a66bff", "sin_confirmar": TXT2}
-NOMBRE_TIPO = {"activo": "activo", "reunion": "reunión", "mirando": "mirando",
-               "sin_confirmar": "sin confirmar"}
+NOMBRE_TIPO = {"activo": tr("activo"), "reunion": tr("reunión"), "mirando": tr("mirando"),
+               "sin_confirmar": tr("sin confirmar")}
 ESCALON_COLOR = {-1: LINEA, 0: VERDE, 1: AMBAR, 2: ROJO}
 
 
@@ -3290,15 +3337,16 @@ class BarrasBloques(QWidget):
                 p.setBrush(QColor(AZUL))
                 redondeado(p, QRectF(x0, y + 3, max(10, ancho * d["bloques"] / tope), 10), 5, 5)
             p.setPen(QColor(TXT2 if d["uso"] >= 3600 else TXT3))
-            txt = f"{d['bloques']} · {ENF.fmt_h(d['uso'])} de uso" if d["uso"] else "sin uso"
+            txt = tr("{bloques} · {duracion} de uso", bloques=d['bloques'], duracion=ENF.fmt_h(d['uso'])) \
+                if d["uso"] else tr("sin uso")
             p.drawText(QRectF(x0 + ancho + 8, y, 112, 16), Qt.AlignVCenter, txt)
 
 
 class PanelEnfoque(Tarjeta):
     """El panel de Latido: Hoy (tareas + enfoque) · Semana · Historial · Ajustes · Privacidad."""
     prueba_ia = Signal(bool, str)  # resultado de "Probar conexión" (llega desde otro hilo)
-    PAGINAS = [("hoy", "◉  Hoy"), ("enfoque", "◎  Enfoque"), ("semana", "▥  Semana"), ("historial", "▤  Historial"),
-               ("ajustes", "⚙  Ajustes"), ("privacidad", "◈  Privacidad")]
+    PAGINAS = [("hoy", tr("◉  Hoy")), ("enfoque", tr("◎  Enfoque")), ("semana", tr("▥  Semana")),
+               ("historial", tr("▤  Historial")), ("ajustes", tr("⚙  Ajustes")), ("privacidad", tr("◈  Privacidad"))]
 
     def __init__(self, ctrl, pagina="hoy"):
         super().__init__(popup=False, ancho=660)
@@ -3407,7 +3455,7 @@ class PanelEnfoque(Tarjeta):
         tiles = QHBoxLayout()
         tiles.setSpacing(8)
         self.res = {}
-        for clave, nombre in (("hechas", "tareas hechas"), ("tareas", "en tareas"), ("ahora", "ahora")):
+        for clave, nombre in (("hechas", tr("tareas hechas")), ("tareas", tr("en tareas")), ("ahora", tr("ahora"))):
             fr = QFrame()
             fr.setObjectName("tile")
             vv = QVBoxLayout(fr)
@@ -3423,9 +3471,9 @@ class PanelEnfoque(Tarjeta):
         v.addLayout(tiles)
         v.addSpacing(8)
         # 2) tareas
-        v.addLayout(fila(etiqueta("TUS TAREAS DE HOY", "mini"), "stretch",
-                         boton("+  Nueva", lambda: self.ctrl.dialogo_nueva(False)),
-                         boton("Línea de tiempo", self.ctrl.abrir_resumen), espacio=6))
+        v.addLayout(fila(etiqueta(tr("TUS TAREAS DE HOY"), "mini"), "stretch",
+                         boton(tr("+  Nueva"), lambda: self.ctrl.dialogo_nueva(False)),
+                         boton(tr("Línea de tiempo"), self.ctrl.abrir_resumen), espacio=6))
         self.lista_w = QWidget()
         self.lista = QVBoxLayout(self.lista_w)
         self.lista.setContentsMargins(0, 0, 0, 0)
@@ -3434,7 +3482,7 @@ class PanelEnfoque(Tarjeta):
         self._firma, self._filas = None, []
         v.addSpacing(10)
         # 3) en qué se fue el día: programas con su logo
-        self.lbl_prog_t = etiqueta("EN QUÉ SE FUE TU DÍA", "mini")
+        self.lbl_prog_t = etiqueta(tr("EN QUÉ SE FUE TU DÍA"), "mini")
         v.addWidget(self.lbl_prog_t)
         self.barra_trabajo = BarraUso(COLOR_TRABAJO)
         self.barra_trabajo.setFixedHeight(10)
@@ -3447,26 +3495,26 @@ class PanelEnfoque(Tarjeta):
         v.addWidget(self.lista_prog)
         self.lbl_prog_otros = texto_sub("")
         v.addWidget(self.lbl_prog_otros)
-        v.addWidget(texto_sub("Solo cuenta el tiempo que lo usaste de verdad (teclado, mouse, o una reunión "
-                              "o video confirmados). Nunca miro qué hay adentro.", chico=True))
+        v.addWidget(texto_sub(tr("Solo cuenta el tiempo que lo usaste de verdad (teclado, mouse, o una reunión "
+                                 "o video confirmados). Nunca miro qué hay adentro."), chico=True))
         v.addSpacing(6)
         # 4) el detalle del enfoque vive en su propia página ("Enfoque")
         self.detalle = QWidget()
         d = QVBoxLayout(self.detalle)
         d.setContentsMargins(0, 0, 0, 0)
         d.setSpacing(8)
-        d.addWidget(etiqueta("TU ENFOQUE AHORA", "mini"))
+        d.addWidget(etiqueta(tr("TU ENFOQUE AHORA"), "mini"))
         self.lbl_ahora = etiqueta("")
         self.lbl_detalle = texto_sub("")
         d.addWidget(self.lbl_ahora)
         d.addWidget(self.lbl_detalle)
         self.medidor = Medidor()
         d.addWidget(self.medidor)
-        self.lbl_remoto = texto_sub("Estás en un escritorio remoto o Citrix: lo veo como un solo "
-                                    "programa y no puedo ver qué pasa adentro.")
+        self.lbl_remoto = texto_sub(tr("Estás en un escritorio remoto o Citrix: lo veo como un solo "
+                                       "programa y no puedo ver qué pasa adentro."))
         self.lbl_remoto.setStyleSheet(f"color: {AMBAR}; font-size: 12px;")
         d.addWidget(self.lbl_remoto)
-        d.addWidget(etiqueta("TU TIEMPO POR TIPO", "mini"))
+        d.addWidget(etiqueta(tr("TU TIEMPO POR TIPO"), "mini"))
         self.barra_uso = BarraUso()
         d.addWidget(self.barra_uso)
         self.lbl_uso = texto_sub("")
@@ -3474,7 +3522,7 @@ class PanelEnfoque(Tarjeta):
         tiles2 = QHBoxLayout()
         tiles2.setSpacing(8)
         self.kpi = {}
-        for clave, nombre in (("bloques", "bloques de foco"), ("en_foco", "en foco")):
+        for clave, nombre in (("bloques", tr("bloques de foco")), ("en_foco", tr("en foco"))):
             fr = QFrame()
             fr.setObjectName("tile")
             vv = QVBoxLayout(fr)
@@ -3487,14 +3535,14 @@ class PanelEnfoque(Tarjeta):
             self.kpi[clave] = val
             tiles2.addWidget(fr, 1)
         d.addLayout(tiles2)
-        d.addWidget(texto_sub("Bloque de foco = 20 minutos o más sin saltar de programa.", chico=True))
-        self.lbl_base_t = etiqueta("LÍNEA BASE", "mini")
+        d.addWidget(texto_sub(tr("Bloque de foco = 20 minutos o más sin saltar de programa."), chico=True))
+        self.lbl_base_t = etiqueta(tr("LÍNEA BASE"), "mini")
         d.addWidget(self.lbl_base_t)
         self.barra_base = BarraTiempo(CLAWD)
         d.addWidget(self.barra_base)
         self.lbl_base = texto_sub("")
         d.addWidget(self.lbl_base)
-        self.btn_saltear = boton("Usar un perfil y ver colores ya", self._saltear)
+        self.btn_saltear = boton(tr("Usar un perfil y ver colores ya"), self._saltear)
         d.addLayout(fila(self.btn_saltear, "stretch"))
         d.addStretch(1)
         v.addStretch(1)
@@ -3512,9 +3560,9 @@ class PanelEnfoque(Tarjeta):
                     it.widget().deleteLater()
             self._filas = []
             if not ts:
-                tecla = self.ctrl.atajos.texto("hablar") or "el atajo"
-                self.lista.addWidget(texto_sub(f"Sin tareas todavía. Mantené {tecla} y decí, por ejemplo: "
-                                               "“revisar mails 20 minutos”."))
+                tecla = self.ctrl.atajos.texto("hablar") or tr("el atajo")
+                self.lista.addWidget(texto_sub(tr("Sin tareas todavía. Mantené {tecla} y decí, por ejemplo: "
+                                                  "“revisar mails 20 minutos”.", tecla=tecla)))
             for t in ts:
                 fw = QWidget()
                 h = QHBoxLayout(fw)
@@ -3534,9 +3582,9 @@ class PanelEnfoque(Tarjeta):
                     act = t["estado"] == "activa"
                     b1 = boton("❚❚" if act else "▶", lambda t=t, a=act: self._accion(t, "pausar" if a else "empezar"),
                                "nav")
-                    b1.setToolTip("Pausar" if act else "Empezar")
+                    b1.setToolTip(tr("Pausar") if act else tr("Empezar"))
                     b2 = boton("✓", lambda t=t: self._accion(t, "terminar"), "nav")
-                    b2.setToolTip("Terminar")
+                    b2.setToolTip(tr("Terminar"))
                     h.addWidget(b1)
                     h.addWidget(b2)
                 self.lista.addWidget(fw)
@@ -3551,14 +3599,16 @@ class PanelEnfoque(Tarjeta):
             tit.setText(f"<a href='abrir' style='{estilo}; font-weight:600'>{nombre}</a>")
             txt = texto_estado(t, ahora)
             sub.setText(txt)
-            sub.setStyleSheet(f"color: {ROJO if 'te pasaste' in txt else TXT2}; font-size: 12px;")
+            pasada = t["estado"] in ("activa", "pausa") and transcurrido(t, ahora) > t["estimado"] * 60
+            sub.setStyleSheet(f"color: {ROJO if pasada else TXT2}; font-size: 12px;")
         m = metricas(dia.tareas, ahora)
         hechas = sum(1 for t in dia.tareas if t["estado"] == "hecha")
-        extra = f" · {fmt_dur(m['paralelo'])} con 2 o más a la vez" if m["paralelo"] >= 60 else ""
+        extra = tr("{duracion} con 2 o más a la vez", duracion=fmt_dur(m['paralelo'])) if m["paralelo"] >= 60 else ""
         val, sub = self.res["tareas"]
         val.setText(fmt_dur(m["union"]) if m["union"] >= 60 else "0 min")
-        sub.setToolTip(extra.strip(" ·"))
-        self.res["hechas"][0].setText(f"{hechas} de {len(dia.tareas)}" if dia.tareas else "—")
+        sub.setToolTip(extra)
+        self.res["hechas"][0].setText(tr("{hechas} de {total}", hechas=hechas, total=len(dia.tareas))
+                                      if dia.tareas else "—")
 
     def _refrescar_programas(self):
         ph = self.enf.programas_hoy()
@@ -3571,12 +3621,15 @@ class PanelEnfoque(Tarjeta):
                 + f"{ENF.NOMBRE_TIPO_TRABAJO[k]} {ENF.fmt_h(s)}".replace(" ", "&nbsp;")
                 for k, s in ph["tipos"]))
         else:
-            self.lbl_trabajo.setText("Todavía no hay datos de hoy: usá la compu un rato.")
+            self.lbl_trabajo.setText(tr("Todavía no hay datos de hoy: usá la compu un rato."))
         filas = [(p, ENF.nombre_lindo(p), s, COLOR_TRABAJO[t], r) for p, s, t, r in ph["programas"]]
         cambio = self.lista_prog.poner(filas, ph["total"])
         n, s = ph["otros"]
-        self.lbl_prog_otros.setText(f"+ {n} programa{'s' if n != 1 else ''} más · {ENF.fmt_h(s)}"
-                                    if n else "")
+        if n == 1:
+            self.lbl_prog_otros.setText(tr("+ 1 programa más · {duracion}", duracion=ENF.fmt_h(s)))
+        else:
+            self.lbl_prog_otros.setText(tr("+ {cantidad} programas más · {duracion}", cantidad=n,
+                                           duracion=ENF.fmt_h(s)) if n else "")
         self.lbl_prog_otros.setVisible(bool(n))
         if cambio:
             QTimer.singleShot(0, self.adjustSize)
@@ -3591,28 +3644,29 @@ class PanelEnfoque(Tarjeta):
         ec = self._ec()
         e = self.enf.estado()
         if not ec["activo"]:
-            titulo, col, det = "Detector apagado", QColor(TXT3), "Prendelo en Ajustes."
+            titulo, col, det = tr("Detector apagado"), QColor(TXT3), tr("Prendelo en Ajustes.")
         elif e["finde"]:
-            titulo, col, det = "Fin de semana", QColor(TXT3), "Solo mido de lunes a viernes. Descansá."
+            titulo, col, det = tr("Fin de semana"), QColor(TXT3), tr("Solo mido de lunes a viernes. Descansá.")
         elif e["presencia"] == "ausente":
-            titulo, col = "Ausente", QColor(TXT3)
-            det = "No estás usando la compu (" + (self.enf.detalle_pres or "sin señales") + ")."
+            titulo, col = tr("Ausente"), QColor(TXT3)
+            det = tr("No estás usando la compu ({motivo}).", motivo=self.enf.detalle_pres or tr("sin señales"))
         elif e["pasivo"]:
-            titulo = "En reunión" if e["presencia"] == "reunion" else "Mirando o escuchando"
+            titulo = tr("En reunión") if e["presencia"] == "reunion" else tr("Mirando o escuchando")
             col = QColor(COLOR_TIPO[e["presencia"]])
-            det = "Sin tocar nada, pero " + (self.enf.detalle_pres or "") + ": cuenta como foco."
+            det = tr("Sin tocar nada, pero {motivo}: cuenta como foco.", motivo=self.enf.detalle_pres or "")
         elif not e["listo"]:
-            titulo, col = "Midiendo…", QColor(TXT2)
-            det = f"Necesito un par de minutos de uso (llevo {coma(e['activos'] / 60, 0)} min)."
+            titulo, col = tr("Midiendo…"), QColor(TXT2)
+            det = tr("Necesito un par de minutos de uso (llevo {minutos} min).", minutos=coma(e['activos'] / 60, 0))
         else:
             titulo, col = e["texto"], color_enfoque(e["nivel"])
-            det = (f"{coma(e['cpm'])} saltos entre programas por minuto en los últimos {ec['ventana']} min · "
-                   f"{e['programas']} programas · más usado: {ENF.nombre_lindo(e['dominante'])} "
-                   f"({e['dominio']:.0%})")
+            det = tr("{saltos} saltos entre programas por minuto en los últimos {ventana} min · "
+                     "{programas} programas · más usado: {dominante} ({dominio:.0%})", saltos=coma(e['cpm']),
+                     ventana=ec['ventana'], programas=e['programas'],
+                     dominante=ENF.nombre_lindo(e['dominante']), dominio=e['dominio'])
             if PRES is not None and self.enf.detalle_pres == PRES.EN_LLAMADA:
-                det = "Estás en una llamada: lo que hagas ahora cuenta como reunión. " + det
+                det = tr("Estás en una llamada: lo que hagas ahora cuenta como reunión. {detalle}", detalle=det)
         if e["base"] == "midiendo" and ec["activo"] and not e["finde"]:
-            det += "  El personaje no cambia de color mientras mido tu semana."
+            det += tr("  El personaje no cambia de color mientras mido tu semana.")
         self.lbl_ahora.setText(titulo)
         val, sub = self.res["ahora"]
         val.setText(titulo)
@@ -3633,25 +3687,27 @@ class PanelEnfoque(Tarjeta):
             for k in COLOR_TIPO if h[k] >= 60 or k == "activo"))
         self.kpi["bloques"].setText(str(h["bloques"]))
         self.kpi["en_foco"].setText(ENF.fmt_h(h["en_foco"]))
-        self.lbl_prog_t.setText(f"EN QUÉ SE FUE TU DÍA · {ENF.fmt_h(h['uso'])} EN LA COMPU"
-                                if h["uso"] >= 60 else "EN QUÉ SE FUE TU DÍA")
+        self.lbl_prog_t.setText(tr("EN QUÉ SE FUE TU DÍA · {duracion} EN LA COMPU", duracion=ENF.fmt_h(h['uso']))
+                                if h["uso"] >= 60 else tr("EN QUÉ SE FUE TU DÍA"))
         self._refrescar_programas()
         prog = self.enf.progreso_base()
         if prog is not None:
-            self.lbl_base_t.setText("LÍNEA BASE")
+            self.lbl_base_t.setText(tr("LÍNEA BASE"))
             self.barra_base.frac = min(prog / ENF.BASE_HORAS, 1.0)
             self.barra_base.show()
-            self.lbl_base.setText(f"{coma(prog, 0)} h de {ENF.BASE_HORAS} medidas (lunes a viernes). "
-                                  "Al completarla ajusto lo normal para vos y se prenden los colores.")
+            self.lbl_base.setText(tr("{horas} h de {total} medidas (lunes a viernes). "
+                                     "Al completarla ajusto lo normal para vos y se prenden los colores.",
+                                     horas=coma(prog, 0), total=ENF.BASE_HORAS))
             self.btn_saltear.show()
         else:
-            self.lbl_base_t.setText("TU NORMAL")
+            self.lbl_base_t.setText(tr("TU NORMAL"))
             self.barra_base.hide()
             b = self.enf.base
-            origen = (f"medido en tu semana (hasta el {date.fromisoformat(b['fin']):%d/%m})"
-                      if b["estado"] == "lista" and b.get("fin") else "elegido a mano")
-            self.lbl_base.setText(f"{coma(self.enf.normal)} cambios por minuto · {origen}. "
-                                  "Lo podés cambiar en Ajustes.")
+            origen = (tr("medido en tu semana (hasta el {fecha})",
+                         fecha=f"{date.fromisoformat(b['fin']):{elegir('%d/%m', '%m/%d')}}")
+                      if b["estado"] == "lista" and b.get("fin") else tr("elegido a mano"))
+            self.lbl_base.setText(tr("{cambios} cambios por minuto · {origen}. Lo podés cambiar en Ajustes.",
+                                     cambios=coma(self.enf.normal), origen=origen))
             self.btn_saltear.hide()
         if e["listo"] and not e["inactivo"] and e["base"] != "midiendo":
             self.acento = col.name()
@@ -3671,8 +3727,8 @@ class PanelEnfoque(Tarjeta):
         self.lbl_semana = etiqueta("")
         self.lbl_semana.setStyleSheet("font-size: 15px; font-weight: 600;")
         v.addLayout(fila(self.lbl_semana, "stretch",
-                         con_tip(boton("‹", lambda: self._mover(-7), "nav"), "Semana anterior"),
-                         con_tip(boton("›", lambda: self._mover(7), "nav"), "Semana siguiente"), espacio=6))
+                         con_tip(boton("‹", lambda: self._mover(-7), "nav"), tr("Semana anterior")),
+                         con_tip(boton("›", lambda: self._mover(7), "nav"), tr("Semana siguiente")), espacio=6))
         self.lbl_sem_uso = texto_sub("")
         v.addWidget(self.lbl_sem_uso)
         self.lbl_sem_txt = texto_sub("")
@@ -3684,21 +3740,22 @@ class PanelEnfoque(Tarjeta):
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(8)
         v0.addWidget(self.sem_datos)
-        v.addWidget(etiqueta("CUÁNDO TE DISPERSÁS", "mini"))
+        v.addWidget(etiqueta(tr("CUÁNDO TE DISPERSÁS"), "mini"))
         self.mapa = MapaCalor()
         v.addWidget(self.mapa)
-        v.addWidget(texto_sub(f"<span style='color:{VERDE}'>■</span> enfocado  "
-                              f"<span style='color:{AMBAR}'>■</span> saltando  "
-                              f"<span style='color:{ROJO}'>■</span> muy disperso  "
-                              f"<span style='color:{LINEA}'>■</span> sin uso"))
+        v.addWidget(texto_sub(tr("<span style='color:{verde}'>■</span> enfocado  "
+                                 "<span style='color:{ambar}'>■</span> saltando  "
+                                 "<span style='color:{rojo}'>■</span> muy disperso  "
+                                 "<span style='color:{gris}'>■</span> sin uso", verde=VERDE, ambar=AMBAR,
+                                 rojo=ROJO, gris=LINEA)))
         dos = QHBoxLayout()
         dos.setSpacing(16)
         izq = QVBoxLayout()
-        izq.addWidget(etiqueta("BLOQUES DE FOCO POR DÍA", "mini"))
+        izq.addWidget(etiqueta(tr("BLOQUES DE FOCO POR DÍA"), "mini"))
         self.barras = BarrasBloques()
         izq.addWidget(self.barras)
         der = QVBoxLayout()
-        der.addWidget(etiqueta("QUÉ TE SACA DEL FOCO", "mini"))
+        der.addWidget(etiqueta(tr("QUÉ TE SACA DEL FOCO"), "mini"))
         self.lbl_top = etiqueta("")
         self.lbl_top.setStyleSheet("font-size: 12px;")
         self.lbl_top.setAlignment(Qt.AlignTop)
@@ -3712,7 +3769,7 @@ class PanelEnfoque(Tarjeta):
         fv = QVBoxLayout(fr)
         fv.setContentsMargins(12, 10, 12, 10)
         fv.setSpacing(3)
-        fv.addWidget(etiqueta("META DE LA SEMANA", "mini"))
+        fv.addWidget(etiqueta(tr("META DE LA SEMANA"), "mini"))
         self.lbl_meta = etiqueta("")
         self.lbl_meta.setWordWrap(True)
         self.lbl_meta.setStyleSheet("font-weight: 600;")
@@ -3722,7 +3779,7 @@ class PanelEnfoque(Tarjeta):
         v.addWidget(fr)
         self.lbl_sug = texto_sub("")
         v.addWidget(self.lbl_sug)
-        self.btn_md = boton("Abrir informe (.md)", self._abrir_md)
+        self.btn_md = boton(tr("Abrir informe (.md)"), self._abrir_md)
         v.addLayout(fila(self.btn_md, "stretch"))
         v.addStretch(1)
         return w
@@ -3739,44 +3796,54 @@ class PanelEnfoque(Tarjeta):
         self._inf = inf
         v = self.lunes + timedelta(days=4)
         actual = self.lunes == ENF.lunes_de(date.today())
-        self.lbl_semana.setText(f"{'Esta semana' if actual else 'Semana'} · {self.lunes:%d/%m} al {v:%d/%m}")
+        dm = elegir("%d/%m", "%m/%d")
+        if actual:
+            self.lbl_semana.setText(tr("Esta semana · {lunes} al {viernes}", lunes=self.lunes.strftime(dm),
+                                       viernes=v.strftime(dm)))
+        else:
+            self.lbl_semana.setText(tr("Semana · {lunes} al {viernes}", lunes=self.lunes.strftime(dm),
+                                       viernes=v.strftime(dm)))
         t = inf["tot"]
-        self.lbl_sem_uso.setText(f"{ENF.fmt_h(t['uso'])} de uso · {ENF.fmt_h(t['reunion'])} en reuniones · "
-                                 f"{ENF.fmt_h(t['mirando'])} mirando · {coma(inf['cpm'])} saltos entre programas por minuto "
-                                 f"(lo normal para vos: {coma(inf['normal'])})")
+        self.lbl_sem_uso.setText(tr("{uso} de uso · {reunion} en reuniones · {mirando} mirando · {saltos} saltos "
+                                    "entre programas por minuto (lo normal para vos: {normal})",
+                                    uso=ENF.fmt_h(t['uso']), reunion=ENF.fmt_h(t['reunion']),
+                                    mirando=ENF.fmt_h(t['mirando']), saltos=coma(inf['cpm']),
+                                    normal=coma(inf['normal'])))
         hay = t["uso"] >= 600
         self.sem_datos.setVisible(hay)
         self.lbl_sem_uso.setVisible(hay)
         self.btn_md.setVisible(hay)
         self.lbl_sem_txt.setText(inf["texto"] if hay else
-                                 "Todavía no hay datos de esta semana. Con el detector prendido, a medida que "
-                                 "uses la compu acá vas a ver tus días, tus mejores horas y tus programas.")
+                                 tr("Todavía no hay datos de esta semana. Con el detector prendido, a medida que "
+                                    "uses la compu acá vas a ver tus días, tus mejores horas y tus programas."))
         self.mapa.filas = inf["heat"]
         self.mapa.update()
         self.barras.dias = inf["dias"]
         self.barras.update()
         if inf["top"]:
             self.lbl_top.setText("<br>".join(
-                f"{ENF.nombre_lindo(p)} <span style='color:{TXT2}'>· {coma(n, 0)} veces por hora</span>"
+                tr("{programa} <span style='color:{color}'>· {veces} veces por hora</span>",
+                   programa=ENF.nombre_lindo(p), color=TXT2, veces=coma(n, 0))
                 for n, p in inf["top"]))
         else:
-            self.lbl_top.setText(f"<span style='color:{TXT2}'>Sin datos todavía.</span>")
+            self.lbl_top.setText(tr("<span style='color:{color}'>Sin datos todavía.</span>", color=TXT2))
         m = inf["meta"]
         if m:
             self.lbl_meta.setText(m["texto"])
             if m["estado"] == "pocos datos":
-                est = "Semana con pocos datos: no la evalúo."
+                est = tr("Semana con pocos datos: no la evalúo.")
             elif m["valor"] is None:
-                est = "Todavía sin datos de esa franja."
+                est = tr("Todavía sin datos de esa franja.")
             else:
                 val = coma(m["valor"]) if m["tipo"] != "app" else str(round(m["valor"]))
-                est = ("Cumplida. " if m["estado"] == "cumplida" else "En curso. ") + f"Vas en {val}."
+                est = (tr("Cumplida. Vas en {valor}.", valor=val) if m["estado"] == "cumplida"
+                       else tr("En curso. Vas en {valor}.", valor=val))
             self.lbl_meta2.setText(est)
         else:
             base = self.enf.base["estado"] == "midiendo"
-            self.lbl_meta.setText("Sin meta esta semana")
-            self.lbl_meta2.setText("La primera meta llega cuando termine tu semana de medición."
-                                   if base else "Se propone el lunes, con el informe de la semana anterior.")
+            self.lbl_meta.setText(tr("Sin meta esta semana"))
+            self.lbl_meta2.setText(tr("La primera meta llega cuando termine tu semana de medición.")
+                                   if base else tr("Se propone el lunes, con el informe de la semana anterior."))
         self.lbl_sug.setText("<br>".join("· " + s for s in inf["sugerencias"]))
         self.adjustSize()
 
@@ -3795,14 +3862,14 @@ class PanelEnfoque(Tarjeta):
         v = QVBoxLayout(w)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(8)
-        v.addWidget(texto_sub("Tus últimos días. Cada uno también queda guardado como archivo .md."))
+        v.addWidget(texto_sub(tr("Tus últimos días. Cada uno también queda guardado como archivo .md.")))
         self.hist_w = QWidget()
         self.hist = QGridLayout(self.hist_w)
         self.hist.setContentsMargins(0, 0, 0, 0)
         self.hist.setHorizontalSpacing(14)
         self.hist.setVerticalSpacing(6)
         v.addWidget(self.hist_w)
-        v.addLayout(fila(boton("Abrir carpeta del historial", self.ctrl.abrir_historial), "stretch"))
+        v.addLayout(fila(boton(tr("Abrir carpeta del historial"), self.ctrl.abrir_historial), "stretch"))
         v.addStretch(1)
         return w
 
@@ -3823,16 +3890,18 @@ class PanelEnfoque(Tarjeta):
                 r = resumen_dia(f)
             if not r:
                 continue
-            nombre = "Hoy" if f == hoy else f"{DIAS[f.weekday()].capitalize()} {f.day}/{f.month}"
+            nombre = tr("Hoy") if f == hoy else tr("{dia} {d}/{m}", dia=DIAS[f.weekday()].capitalize(), d=f.day,
+                                                      m=f.month)
             n = etiqueta(nombre)
             n.setStyleSheet("font-weight: 600;")
             self.hist.addWidget(n, fila_n, 0)
-            self.hist.addWidget(etiqueta(f"{fmt_dur(r['union'])} en tareas", "sub"), fila_n, 1)
-            self.hist.addWidget(etiqueta(f"{r['hechas']} de {r['total']} hechas", "sub"), fila_n, 2)
-            self.hist.addWidget(boton("Ver", lambda f=f: self.ctrl.abrir_resumen(f), "nav"), fila_n, 3)
+            self.hist.addWidget(etiqueta(tr("{duracion} en tareas", duracion=fmt_dur(r['union'])), "sub"), fila_n, 1)
+            self.hist.addWidget(etiqueta(tr("{hechas} de {total} hechas", hechas=r['hechas'], total=r['total']),
+                                         "sub"), fila_n, 2)
+            self.hist.addWidget(boton(tr("Ver"), lambda f=f: self.ctrl.abrir_resumen(f), "nav"), fila_n, 3)
             fila_n += 1
         if not fila_n:
-            self.hist.addWidget(texto_sub("Todavía no hay días guardados."), 0, 0)
+            self.hist.addWidget(texto_sub(tr("Todavía no hay días guardados.")), 0, 0)
         self.hist.setColumnStretch(1, 1)
 
     # ------------------------------------------------------------ Ajustes
@@ -3843,62 +3912,69 @@ class PanelEnfoque(Tarjeta):
         v.setSpacing(7)
         ec = self._ec()
         cfg = self.ctrl.cfg
-        v.addWidget(etiqueta("LA COLUMNA", "mini"))
+        v.addWidget(etiqueta(tr("LA COLUMNA"), "mini"))
         self.tam = {k: chip(n, lambda on, k=k: self._gral("tamano", k)) for k, n in
-                    (("normal", "Normal"), ("compacto", "Compacta (sin números)"))}
+                    (("normal", tr("Normal")), ("compacto", tr("Compacta (sin números)")))}
         self.pers = {k: chip(n, lambda on, k=k: self._gral("personaje", k)) for k, n in
-                     (("claude", "Clawd"), ("corazon", "Corazón"))}
-        v.addLayout(fila(etiqueta("Tamaño", "sub"), 6, *self.tam.values(), "stretch", espacio=6))
-        v.addLayout(fila(etiqueta("Personaje", "sub"), 6, *self.pers.values(), "stretch", espacio=6))
+                     (("claude", "Clawd"), ("corazon", tr("Corazón")))}
+        v.addLayout(fila(etiqueta(tr("Tamaño"), "sub"), 6, *self.tam.values(), "stretch", espacio=6))
+        v.addLayout(fila(etiqueta(tr("Personaje"), "sub"), 6, *self.pers.values(), "stretch", espacio=6))
         self.estilos = {k: chip(n, lambda on, k=k: self._estilo(k)) for k, n in
-                        (("90s", "Años 90"), ("actual", "Actual"))}
-        v.addLayout(fila(etiqueta("Estilo", "sub"), 6, *self.estilos.values(), 8,
-                         etiqueta("cambiarlo reinicia Latido", "sub"), "stretch", espacio=6))
-        self.chk_encima = QCheckBox("Siempre visible, encima de las otras ventanas")
+                        (("90s", tr("Años 90")), ("actual", tr("Actual")))}
+        v.addLayout(fila(etiqueta(tr("Estilo"), "sub"), 6, *self.estilos.values(), 8,
+                         etiqueta(tr("cambiarlo reinicia Latido"), "sub"), "stretch", espacio=6))
+        # nombres de idioma en su propio idioma, como en cualquier programa
+        self.idiomas = {k: chip(n, lambda on, k=k: self._idioma(k),
+                                ayuda=tr("La interfaz y la voz: Latido entiende lo que le decís en este idioma."))
+                        for k, n in (("auto", tr("Como Windows")), ("es", "Español"), ("en", "English"))}
+        v.addLayout(fila(etiqueta(tr("Idioma"), "sub"), 6, *self.idiomas.values(), 8,
+                         etiqueta(tr("reinicia Latido"), "sub"), "stretch", espacio=6))
+        self.chk_encima = QCheckBox(tr("Siempre visible, encima de las otras ventanas"))
         self.chk_encima.setChecked(cfg["encima"])
         self.chk_encima.toggled.connect(lambda on: self.ctrl.set_encima(on))
-        self.chk_sonido = QCheckBox("Sonidos")
+        self.chk_sonido = QCheckBox(tr("Sonidos"))
         self.chk_sonido.setChecked(cfg.get("sonido", True))
         self.chk_sonido.toggled.connect(lambda on: self._gral("sonido", bool(on)))
         v.addLayout(fila(self.chk_encima, 18, self.chk_sonido, "stretch"))
-        self.chk_una = QCheckBox("De a una tarea: al empezar una, pauso las demás")
+        self.chk_una = QCheckBox(tr("De a una tarea: al empezar una, pauso las demás"))
         self.chk_una.setChecked(cfg.get("una_a_la_vez", True))
         self.chk_una.toggled.connect(lambda on: self._gral("una_a_la_vez", bool(on)))
         v.addLayout(fila(self.chk_una, "stretch"))
-        self.chk_seguis = QCheckBox("Preguntarme «¿Seguís con…?» si me voy a otros programas")
-        self.chk_seguis.setToolTip(f"Si hace {SEGUIS_MIN} min que estás en programas que no son los de "
-                                   "la tarea en curso, te pregunta si seguís con ella.")
+        self.chk_seguis = QCheckBox(tr("Preguntarme «¿Seguís con…?» si me voy a otros programas"))
+        self.chk_seguis.setToolTip(tr("Si hace {minutos} min que estás en programas que no son los de "
+                                      "la tarea en curso, te pregunta si seguís con ella.", minutos=SEGUIS_MIN))
         self.chk_seguis.setChecked(cfg.get("preguntar_seguis", True))
         self.chk_seguis.toggled.connect(lambda on: self._gral("preguntar_seguis", bool(on)))
         v.addLayout(fila(self.chk_seguis, "stretch"))
         pantallas = QGuiApplication.screens()
         if len(pantallas) > 1:
-            v.addLayout(fila(etiqueta("Llevarla a", "sub"), 6,
-                             *[boton(f"Pantalla {i}", lambda s=s: self.ctrl.mover_a(s), "nav")
+            v.addLayout(fila(etiqueta(tr("Llevarla a"), "sub"), 6,
+                             *[boton(tr("Pantalla {numero}", numero=i), lambda s=s: self.ctrl.mover_a(s), "nav")
                                for i, s in enumerate(pantallas, start=1)], "stretch", espacio=6))
         v.addSpacing(6)
-        v.addWidget(etiqueta("HABLARLE", "mini"))
-        v.addWidget(texto_sub("Atajo para hablarle: mantenelo apretado mientras hablás y soltalo al terminar. "
-                              "Ctrl+J también lo usan VS Code y Chrome; si te molesta, elegí otro "
-                              "(Latido se reinicia para tomarlo)."))
-        self.atajos_c = {k: chip(k, lambda on, k=k: self._atajo_hablar(k)) for k in
+        v.addWidget(etiqueta(tr("HABLARLE"), "mini"))
+        v.addWidget(texto_sub(tr("Atajo para hablarle: mantenelo apretado mientras hablás y soltalo al terminar. "
+                                 "Ctrl+J también lo usan VS Code y Chrome; si te molesta, elegí otro "
+                                 "(Latido se reinicia para tomarlo).")))
+        self.atajos_c = {k: chip(elegir(k, k.replace("Espacio", "Space")), lambda on, k=k: self._atajo_hablar(k))
+                         for k in
                          ("Ctrl+J", "Ctrl+Alt+Espacio", "Ctrl+Shift+Espacio")}
         v.addLayout(fila(*self.atajos_c.values(), "stretch", espacio=6))
-        v.addWidget(texto_sub("Palabras que usás seguido (clientes, siglas, nombres): así te entiende mejor.",
+        v.addWidget(texto_sub(tr("Palabras que usás seguido (clientes, siglas, nombres): así te entiende mejor."),
                               chico=True))
         self.vocab = QLineEdit(", ".join(self.ctrl.cfg.get("vocabulario", [])))
-        self.vocab.setPlaceholderText("Ej.: Netskope, Purview, nombres de clientes, kick off")
+        self.vocab.setPlaceholderText(tr("Ej.: nombres de clientes, siglas de tu equipo, kick off"))
         self.vocab.editingFinished.connect(self._guardar_vocab)
         v.addWidget(self.vocab)
         v.addSpacing(6)
         self._seccion_ia(v)
         v.addSpacing(6)
-        v.addWidget(etiqueta("ENFOQUE · PARA VOS ES NORMAL", "mini"))
+        v.addWidget(etiqueta(tr("ENFOQUE · PARA VOS ES NORMAL"), "mini"))
         self.presets = {}
         chips = []
         for nombre, valor, ayuda in ENF.PRESETS:
             b = chip(nombre, lambda on, val=valor: self.slider.setValue(round(val * 10)),
-                     ayuda=f"{ayuda} · {coma(valor)} cambios por minuto")
+                     ayuda=tr("{ayuda} · {cambios} cambios por minuto", ayuda=ayuda, cambios=coma(valor)))
             self.presets[valor] = b
             chips.append(b)
         v.addLayout(fila(*chips, "stretch", espacio=6))
@@ -3913,55 +3989,55 @@ class PanelEnfoque(Tarjeta):
         fv.setContentsMargins(0, 0, 0, 0)
         fv.setSpacing(6)
         fv.addLayout(fila(self.slider, 10, self.lbl_normal))
-        fv.addLayout(fila(boton("Medir con mis datos", self._medir),
-                          boton("Volver a medir la semana", self._volver_a_medir), "stretch"))
+        fv.addLayout(fila(boton(tr("Medir con mis datos"), self._medir),
+                          boton(tr("Volver a medir la semana"), self._volver_a_medir), "stretch"))
         self.fino.hide()
-        self.btn_fino = boton("Ajuste fino ▾", self._plegar_fino, "texto2")
+        self.btn_fino = boton(tr("Ajuste fino ▾"), self._plegar_fino, "texto2")
         v.addLayout(fila(self.btn_fino, "stretch"))
         v.addWidget(self.fino)
         self.lbl_sug_normal = texto_sub("")
         self.lbl_sug_normal.hide()
         v.addWidget(self.lbl_sug_normal)
 
-        v.addWidget(etiqueta("MIRAR LOS ÚLTIMOS", "mini"))
+        v.addWidget(etiqueta(tr("MIRAR LOS ÚLTIMOS"), "mini"))
         self.ventanas = {m: chip(f"{m} min", lambda on, m=m: self._set("ventana", m)) for m in (5, 10, 15)}
         v.addLayout(fila(*self.ventanas.values(), 8,
-                         etiqueta("menos = reacciona rápido · más = más estable", "sub"), "stretch",
+                         etiqueta(tr("menos = reacciona rápido · más = más estable"), "sub"), "stretch",
                          espacio=6))
 
-        v.addWidget(etiqueta("PRESENCIA SIN TOCAR NADA", "mini"))
-        v.addWidget(texto_sub("Si estás mirando algo (video, sonido o un programa trabajando), preguntar después de"))
+        v.addWidget(etiqueta(tr("PRESENCIA SIN TOCAR NADA"), "mini"))
+        v.addWidget(texto_sub(tr("Si estás mirando algo (video, sonido o un programa trabajando), preguntar después de")))
         self.preg_mir = {m: chip(f"{m} min", lambda on, m=m: self._set("preg_mirando", m))
                          for m in (10, 20, 30)}
         v.addLayout(fila(*self.preg_mir.values(), "stretch", espacio=6))
-        v.addWidget(texto_sub("En reuniones con micrófono o cámara, preguntar después de"))
-        self.preg_reu = {m: chip(f"{m} min" if m else "nunca", lambda on, m=m: self._set("preg_reunion", m))
+        v.addWidget(texto_sub(tr("En reuniones con micrófono o cámara, preguntar después de")))
+        self.preg_reu = {m: chip(f"{m} min" if m else tr("nunca"), lambda on, m=m: self._set("preg_reunion", m))
                          for m in (60, 90, 0)}
         v.addLayout(fila(*self.preg_reu.values(), "stretch", espacio=6))
         self.lbl_aprendido = texto_sub("")
         v.addWidget(self.lbl_aprendido)
-        self.btn_olvidar = boton("Olvidar lo aprendido", self._olvidar, "texto2")
+        self.btn_olvidar = boton(tr("Olvidar lo aprendido"), self._olvidar, "texto2")
         v.addLayout(fila(self.btn_olvidar, "stretch"))
 
-        v.addWidget(etiqueta("NO CUENTAN COMO SALTO", "mini"))
-        v.addWidget(texto_sub("Marcá los programas que son parte de lo que hacés: ir y volver de ellos no suma."))
+        v.addWidget(etiqueta(tr("NO CUENTAN COMO SALTO"), "mini"))
+        v.addWidget(texto_sub(tr("Marcá los programas que son parte de lo que hacés: ir y volver de ellos no suma.")))
         self.apps_w = QWidget()
         self.apps = QGridLayout(self.apps_w)
         self.apps.setContentsMargins(0, 0, 0, 0)
         self.apps.setSpacing(6)
         v.addWidget(self.apps_w)
 
-        v.addWidget(etiqueta("NAVEGADOR", "mini"))
+        v.addWidget(etiqueta(tr("NAVEGADOR"), "mini"))
         self.lbl_nav = texto_sub("", chico=True)
         v.addWidget(self.lbl_nav)
-        v.addLayout(fila(boton("Cómo sumar la extensión", self._ayuda_nav), "stretch"))
+        v.addLayout(fila(boton(tr("Cómo sumar la extensión"), self._ayuda_nav), "stretch"))
         self._estado_nav()
-        v.addWidget(etiqueta("CUÁNDO MEDIR", "mini"))
-        self.activo = QCheckBox("Detector de enfoque encendido")
+        v.addWidget(etiqueta(tr("CUÁNDO MEDIR"), "mini"))
+        self.activo = QCheckBox(tr("Detector de enfoque encendido"))
         self.activo.setChecked(ec["activo"])
         self.activo.toggled.connect(lambda on: self._set("activo", bool(on)))
-        v.addLayout(fila(self.activo, 12, etiqueta("Solo mide de lunes a viernes.", "sub"), "stretch"))
-        v.addWidget(texto_sub("Si lo apagás, se vuelve a prender solo la próxima vez que abras Latido.",
+        v.addLayout(fila(self.activo, 12, etiqueta(tr("Solo mide de lunes a viernes."), "sub"), "stretch"))
+        v.addWidget(texto_sub(tr("Si lo apagás, se vuelve a prender solo la próxima vez que abras Latido."),
                               chico=True))
         v.addStretch(1)
         self._normal(self.slider.value(), guardar=False)
@@ -3969,36 +4045,36 @@ class PanelEnfoque(Tarjeta):
 
     # ------------------------------------------------------------ Ajustes · planificador (IA)
     def _seccion_ia(self, v):
-        v.addWidget(etiqueta("PLANIFICADOR · QUÉ IA ARMA TU PLAN", "mini"))
-        v.addWidget(texto_sub("Si la IA elegida no responde, te armo igual un plan simple local."))
+        v.addWidget(etiqueta(tr("PLANIFICADOR · QUÉ IA ARMA TU PLAN"), "mini"))
+        v.addWidget(texto_sub(tr("Si la IA elegida no responde, te armo igual un plan simple local.")))
         self.ia_chips = {k: chip(p["nombre"], lambda on, k=k: self._ia_elegir(k), ayuda=p["ayuda"])
                          for k, p in IA.PROVEEDORES.items()}
         v.addLayout(fila(*self.ia_chips.values(), "stretch", espacio=6))
         self.lbl_ia_ayuda = texto_sub("", chico=True)
         v.addWidget(self.lbl_ia_ayuda)
         self.ia_modelo = QLineEdit()
-        self.ia_modelo.setPlaceholderText("modelo")
+        self.ia_modelo.setPlaceholderText(tr("modelo"))
         self.ia_modelo.editingFinished.connect(lambda: self._ia_campo("modelo", self.ia_modelo.text()))
         self.ia_url = QLineEdit()
-        self.ia_url.setPlaceholderText("URL base, ej. http://localhost:11434/v1")
+        self.ia_url.setPlaceholderText(tr("URL base, ej. http://localhost:11434/v1"))
         self.ia_url.editingFinished.connect(lambda: self._ia_campo("url", self.ia_url.text()))
-        self.lbl_ia_url = etiqueta("Servidor", "sub")
+        self.lbl_ia_url = etiqueta(tr("Servidor"), "sub")
         self.fila_ia_url = QWidget()
         self.fila_ia_url.setLayout(fila(self.lbl_ia_url, 6, self.ia_url))
-        v.addLayout(fila(etiqueta("Modelo", "sub"), 6, self.ia_modelo))
+        v.addLayout(fila(etiqueta(tr("Modelo"), "sub"), 6, self.ia_modelo))
         v.addWidget(self.fila_ia_url)
         self.ia_key = QLineEdit()
         self.ia_key.setEchoMode(QLineEdit.Password)
-        self.ia_key.setPlaceholderText("pegá la API key")
-        self.btn_ia_guardar = boton("Guardar key", self._ia_guardar_key)
-        self.btn_ia_borrar = boton("Borrar", self._ia_borrar_key, "texto2")
+        self.ia_key.setPlaceholderText(tr("pegá la API key"))
+        self.btn_ia_guardar = boton(tr("Guardar key"), self._ia_guardar_key)
+        self.btn_ia_borrar = boton(tr("Borrar"), self._ia_borrar_key, "texto2")
         self.fila_ia_key = QWidget()
         self.fila_ia_key.setLayout(fila(etiqueta("API key", "sub"), 6, self.ia_key, 6,
                                         self.btn_ia_guardar, self.btn_ia_borrar))
         v.addWidget(self.fila_ia_key)
         self.lbl_ia_key = texto_sub("", chico=True)
         v.addWidget(self.lbl_ia_key)
-        self.btn_ia_probar = boton("Probar conexión", self._ia_probar)
+        self.btn_ia_probar = boton(tr("Probar conexión"), self._ia_probar)
         self.lbl_ia_prueba = etiqueta("", "sub")
         self.lbl_ia_prueba.setWordWrap(True)
         h = fila(self.btn_ia_probar, 8, self.lbl_ia_prueba)
@@ -4051,7 +4127,7 @@ class PanelEnfoque(Tarjeta):
 
     def _ia_probar(self):
         self.btn_ia_probar.setEnabled(False)
-        self.lbl_ia_prueba.setText("Probando…")
+        self.lbl_ia_prueba.setText(tr("Probando…"))
         cfg = copy.deepcopy(self._ia_cfg())
         def correr():
             res = IA.probar(cfg)
@@ -4083,14 +4159,16 @@ class PanelEnfoque(Tarjeta):
         self.lbl_ia_key.setVisible(p["key"])
         if p["key"]:
             org = IA.origen_key(prov)
-            opcional = " (opcional para un modelo local)" if prov == "openai" else ""
             if org == "entorno":
-                t = f"Uso la key de la variable de entorno {p['env']}."
+                t = tr("Uso la key de la variable de entorno {variable}.", variable=p['env'])
             elif org == "guardada":
-                t = "Key guardada en el Administrador de credenciales de Windows (no en config.json)."
+                t = tr("Key guardada en el Administrador de credenciales de Windows (no en config.json).")
+            elif prov == "openai":
+                t = tr("Sin key (opcional para un modelo local). Se guarda en el Administrador de credenciales de "
+                       "Windows, nunca en config.json. También podés usar la variable {variable}.", variable=p['env'])
             else:
-                t = (f"Sin key{opcional}. Se guarda en el Administrador de credenciales de Windows, "
-                     f"nunca en config.json. También podés usar la variable {p['env']}.")
+                t = tr("Sin key. Se guarda en el Administrador de credenciales de Windows, "
+                       "nunca en config.json. También podés usar la variable {variable}.", variable=p['env'])
             self.lbl_ia_key.setText(t)
             self.btn_ia_borrar.setVisible(org == "guardada")
 
@@ -4098,11 +4176,11 @@ class PanelEnfoque(Tarjeta):
         rec = getattr(self.ctrl, "navegador", None)
         con = rec.conectado() if rec is not None else []
         if con:
-            t = (f"<span style='color:{VERDE}'>●</span> Extensión conectada ({', '.join(con)}): "
-                 "el navegador se parte en Trabajo, IA, Video, Redes…")
+            t = tr("<span style='color:{color}'>●</span> Extensión conectada ({navegadores}): "
+                   "el navegador se parte en Trabajo, IA, Video, Redes…", color=VERDE, navegadores=', '.join(con))
         else:
-            t = ("Sin extensión: Edge y Chrome cuentan como un solo programa. Con la extensión "
-                 "(opcional) sé si es trabajo, video o redes; nunca qué página.")
+            t = tr("Sin extensión: Edge y Chrome cuentan como un solo programa. Con la extensión "
+                   "(opcional) sé si es trabajo, video o redes; nunca qué página.")
         self.lbl_nav.setText(t)
 
     def _ayuda_nav(self):
@@ -4111,14 +4189,14 @@ class PanelEnfoque(Tarjeta):
             os.startfile(carpeta)
         except Exception as e:
             registro("no pude abrir la carpeta de la extensión:", e)
-        self.ctrl._avisar(
+        self.ctrl._avisar(tr(
             "<b>Sumar la extensión (2 minutos)</b><br>"
             "1. En Edge abrí <b>edge://extensions</b> (en Chrome, chrome://extensions).<br>"
             "2. Prendé <b>Modo de desarrollador</b>.<br>"
             "3. <b>Cargar desempaquetada</b> y elegí la carpeta que te acabo de abrir "
             "(<i>latido\\extension_navegador</i>).<br>"
             "Solo manda la categoría del sitio a Latido, dentro de tu PC. Para sumar dominios "
-            "tuyos, abrí las opciones de la extensión.", AZUL, "listo", segundos=0, ancho=330)
+            "tuyos, abrí las opciones de la extensión."), AZUL, "listo", segundos=0, ancho=330)
 
     def _guardar_vocab(self):
         palabras = [w.strip() for w in re.split(r"[,;]", self.vocab.text()) if w.strip()]
@@ -4127,7 +4205,7 @@ class PanelEnfoque(Tarjeta):
 
     def _plegar_fino(self):
         self.fino.setVisible(not self.fino.isVisible())
-        self.btn_fino.setText("Ajuste fino ▴" if self.fino.isVisible() else "Ajuste fino ▾")
+        self.btn_fino.setText(tr("Ajuste fino ▴") if self.fino.isVisible() else tr("Ajuste fino ▾"))
         self.adjustSize()
 
     def _gral(self, clave, valor):
@@ -4137,6 +4215,16 @@ class PanelEnfoque(Tarjeta):
             self.ctrl.columna.relayout()
         self.ctrl.columna.update()
         self._refrescar_ajustes()
+
+    def _idioma(self, k):
+        self.ctrl.cfg["idioma"] = k
+        guardar_cfg(self.ctrl.cfg)
+        efectivo = k if k in IDI.IDIOMAS else IDI.idioma_de_windows()
+        registro("idioma ->", k, efectivo)
+        if efectivo != IDI.IDIOMA:
+            self.ctrl.reiniciar()
+        else:
+            self._refrescar_ajustes()
 
     def _estilo(self, k):
         if (k == "90s") != RETRO:
@@ -4161,6 +4249,8 @@ class PanelEnfoque(Tarjeta):
             b.setChecked(k == cfg.get("personaje", "claude"))
         for k, b in self.estilos.items():
             b.setChecked((k == "90s") == RETRO)
+        for k, b in self.idiomas.items():
+            b.setChecked(k == cfg.get("idioma", "auto"))
         actual = cfg.get("atajos", {}).get("hablar", ATAJOS_DEF["hablar"])
         for k, b in self.atajos_c.items():
             b.setChecked(k == actual)
@@ -4181,8 +4271,8 @@ class PanelEnfoque(Tarjeta):
             self.slider.blockSignals(False)
             self._normal(self.slider.value(), guardar=False)
         apr = self.enf.resumen_aprendido()
-        self.lbl_aprendido.setText("Aprendido de tus respuestas: " + " · ".join(apr) if apr else
-                                   "Cuando contestes \"¿lo estabas mirando?\" voy aprendiendo y pregunto menos.")
+        self.lbl_aprendido.setText(tr("Aprendido de tus respuestas: {lista}", lista=" · ".join(apr)) if apr else
+                                   tr("Cuando contestes \"¿lo estabas mirando?\" voy aprendiendo y pregunto menos."))
         self.btn_olvidar.setVisible(bool(apr))
         self._armar_apps()
         self.adjustSize()
@@ -4194,7 +4284,7 @@ class PanelEnfoque(Tarjeta):
 
     def _normal(self, v, guardar=True):
         n = v / 10
-        self.lbl_normal.setText(f"{coma(n)} cambios por minuto")
+        self.lbl_normal.setText(tr("{cambios} cambios por minuto", cambios=coma(n)))
         for valor, b in self.presets.items():
             b.setChecked(abs(valor - n) < 0.05)
         if guardar:
@@ -4205,12 +4295,12 @@ class PanelEnfoque(Tarjeta):
         sug, mins = self.enf.sugerir_normal()
         self.lbl_sug_normal.show()
         if sug is None:
-            self.lbl_sug_normal.setText(f"Todavía tengo pocos datos (llevo {coma(mins, 0)} min). "
-                                        "Necesito al menos una hora de uso.")
+            self.lbl_sug_normal.setText(tr("Todavía tengo pocos datos (llevo {minutos} min). "
+                                           "Necesito al menos una hora de uso.", minutos=coma(mins, 0)))
         else:
             self.slider.setValue(round(sug * 10))
-            self.lbl_sug_normal.setText(f"Con {coma(mins / 60)} h medidas, lo normal para vos es {coma(sug)} "
-                                        "cambios por minuto.")
+            self.lbl_sug_normal.setText(tr("Con {horas} h medidas, lo normal para vos es {cambios} "
+                                           "cambios por minuto.", horas=coma(mins / 60), cambios=coma(sug)))
         self.adjustSize()
 
     def _volver_a_medir(self):
@@ -4230,7 +4320,7 @@ class PanelEnfoque(Tarjeta):
         ign = self._ec()["ignorar"]
         lista = list(dict.fromkeys(self.enf.recientes(12) + ign))
         if not lista:
-            self.apps.addWidget(texto_sub("Todavía no vi programas: usá la compu un rato."), 0, 0)
+            self.apps.addWidget(texto_sub(tr("Todavía no vi programas: usá la compu un rato.")), 0, 0)
             self.apps_w.setMinimumHeight(20)
             return
         for i, proc in enumerate(lista):
@@ -4253,24 +4343,26 @@ class PanelEnfoque(Tarjeta):
         v = QVBoxLayout(w)
         v.setContentsMargins(0, 0, 0, 0)
         v.setSpacing(9)
-        for ok, txt in ((True, "Qué programa está adelante y cuántas veces cambiás de programa."),
-                        (True, "Si el micrófono, la cámara o el sonido están en uso, y qué programa los usa."),
-                        (True, "Si la pantalla está bloqueada o en pantalla completa."),
-                        (True, "Si el programa de adelante está trabajando (cuánta CPU usa), "
-                               "para no descontarte el rato en que Claude responde o algo compila."),
-                        (True, "Con la extensión del navegador (opcional): solo el tipo de sitio "
-                               "(trabajo, video, redes…), nunca la dirección ni la página."),
-                        (True, "Lo que le contás al planificador va a la IA que elegiste en Ajustes "
-                               "(con un modelo local, no sale de tu PC). Nada más se manda."),
-                        (False, "Nunca: el contenido de la pantalla, los títulos de las ventanas, "
-                                "lo que se dice o lo que se ve. No uso la cámara.")):
+        for ok, txt in ((True, tr("Qué programa está adelante y cuántas veces cambiás de programa.")),
+                        (True, tr("Si el micrófono, la cámara o el sonido están en uso, y qué programa los usa.")),
+                        (True, tr("Si la pantalla está bloqueada o en pantalla completa.")),
+                        (True, tr("Si el programa de adelante está trabajando (cuánta CPU usa), "
+                                  "para no descontarte el rato en que Claude responde o algo compila.")),
+                        (True, tr("Con la extensión del navegador (opcional): solo el tipo de sitio "
+                                  "(trabajo, video, redes…), nunca la dirección ni la página.")),
+                        (True, tr("Lo que le contás al planificador va a la IA que elegiste en Ajustes "
+                                  "(con un modelo local, no sale de tu PC). Nada más se manda.")),
+                        (False, tr("Nunca: el contenido de la pantalla, los títulos de las ventanas, "
+                                   "lo que se dice o lo que se ve. No uso la cámara."))):
             l = etiqueta(f"<span style='color:{VERDE if ok else ROJO}'>{'✓' if ok else '✕'}</span>  {txt}")
             l.setWordWrap(True)
             v.addWidget(l)
-        v.addWidget(texto_sub(f"Se guarda solo en tu PC, por {ENF.RETENER_DIAS // 7} semanas: segundos de "
-                              "uso y cambios por minuto, y minutos por programa. Nada sale de tu PC."))
-        self.btn_borrar = boton("Borrar mis datos de enfoque", self._borrar, "texto")
-        v.addLayout(fila(boton("Abrir carpeta de datos", self._abrir_carpeta), self.btn_borrar, "stretch"))
+        v.addWidget(texto_sub(tr("Se guarda solo en tu PC, por {semanas} semanas: segundos de "
+                                 "uso y cambios por minuto, y minutos por programa. Nada sale de tu PC.",
+                                 semanas=ENF.RETENER_DIAS // 7)))
+        self.btn_borrar = boton(tr("Borrar mis datos de enfoque"), self._borrar, "texto")
+        self._seguro_borrar = False  # primer toque: pide confirmación; segundo: borra
+        v.addLayout(fila(boton(tr("Abrir carpeta de datos"), self._abrir_carpeta), self.btn_borrar, "stretch"))
         v.addStretch(1)
         return w
 
@@ -4279,13 +4371,20 @@ class PanelEnfoque(Tarjeta):
         os.startfile(self.enf.carpeta)
 
     def _borrar(self):
-        if self.btn_borrar.text() != "¿Seguro? Tocá de nuevo para borrar":
-            self.btn_borrar.setText("¿Seguro? Tocá de nuevo para borrar")
-            QTimer.singleShot(5000, lambda: self.btn_borrar.setText("Borrar mis datos de enfoque"))
+        if not self._seguro_borrar:
+            self._seguro_borrar = True
+            self.btn_borrar.setText(tr("¿Seguro? Tocá de nuevo para borrar"))
+            QTimer.singleShot(5000, self._volver_borrar)
             return
+        self._seguro_borrar = False
         self.enf.borrar_todo()
-        self.btn_borrar.setText("Datos borrados")
+        self.btn_borrar.setText(tr("Datos borrados"))
         self.ctrl.guardar_enfoque_cfg()
+
+
+    def _volver_borrar(self):
+        self._seguro_borrar = False  # a los 5 s vuelve al estado inicial (como antes)
+        self.btn_borrar.setText(tr("Borrar mis datos de enfoque"))
 
 
 class BurbujaPregunta(Tarjeta):
@@ -4300,16 +4399,18 @@ class BurbujaPregunta(Tarjeta):
         dur = ENF.fmt_h(pregunta["segundos"])
         app = ENF.nombre_lindo(pregunta["proc"])
         if pregunta["tipo"] == "reunion":
-            titulo, txt = "¿Seguías en la reunión?", f"Estuviste {dur} en una llamada ({app}) sin tocar nada."
+            titulo, txt = tr("¿Seguías en la reunión?"), tr("Estuviste {duracion} en una llamada ({programa}) sin "
+                                                            "tocar nada.", duracion=dur, programa=app)
         else:
-            titulo, txt = "¿Lo estabas mirando?", (f"Estuviste {dur} sin tocar nada con {app} adelante, "
-                                                   "y algo estaba pasando (sonido, video o el programa trabajando).")
+            titulo, txt = tr("¿Lo estabas mirando?"), tr("Estuviste {duracion} sin tocar nada con {programa} adelante, "
+                                                         "y algo estaba pasando (sonido, video o el programa "
+                                                         "trabajando).", duracion=dur, programa=app)
         l1 = etiqueta(titulo)
         l1.setStyleSheet("font-weight: 600; font-size: 14px;")
         self.cuerpo.addLayout(fila(l1, "stretch", boton("×", lambda: self._responder(None), "cerrar")))
         self.cuerpo.addWidget(texto_sub(txt))
-        self.cuerpo.addLayout(fila(boton("Sí, contalo", lambda: self._responder(True), "primario"),
-                                   boton("No, me fui", lambda: self._responder(False)), "stretch"))
+        self.cuerpo.addLayout(fila(boton(tr("Sí, contalo"), lambda: self._responder(True), "primario"),
+                                   boton(tr("No, me fui"), lambda: self._responder(False)), "stretch"))
         _, cy = ctrl.columna.centro_corazon()
         self.ubicar_junto(ctrl.columna, cy)
         QTimer.singleShot(120_000, lambda: self._responder(None))
@@ -4380,13 +4481,13 @@ class LeyendaPuntos(QWidget):
         base = {"titulo": "", "desc": "", "progreso": 0, "creada": ahora, "terminada": None, "id": "demo"}
         self.filas = [
             (dict(base, estado="plan", color=PALETA[0], estimado=30, segs=[]),
-             "Planificada", "Borde punteado. El número es lo que estimaste."),
+             tr("Planificada"), tr("Borde punteado. El número es lo que estimaste.")),
             (dict(base, estado="activa", color=PALETA[1], estimado=30, segs=[[ahora - 12 * 60, None]]),
-             "En curso", "El anillo se vacía y el número es lo que le queda."),
+             tr("En curso"), tr("El anillo se vacía y el número es lo que le queda.")),
             (dict(base, estado="pausa", color=PALETA[2], estimado=30, segs=[[ahora - 3600, ahora - 3000]]),
-             "En pausa", "Quieta, con ❚❚. Tocala para seguir."),
+             tr("En pausa"), tr("Quieta, con ❚❚. Tocala para seguir.")),
             (dict(base, estado="activa", color=PALETA[3], estimado=20, segs=[[ahora - 27 * 60, None]]),
-             "Te pasaste", "Rojo, con + y los minutos de más."),
+             tr("Te pasaste"), tr("Rojo, con + y los minutos de más.")),
         ]
         self.setFixedHeight(len(self.filas) * self.FILA)
 
@@ -4421,15 +4522,16 @@ class AyudaColumna(Tarjeta):
     def __init__(self, ctrl):
         super().__init__(popup=False, ancho=400)
         self.acento = AZUL
-        tecla = ctrl.atajos.texto("hablar") or "el atajo"
-        self.cuerpo.addLayout(fila(etiqueta("Cómo leer la columna", "h1"), "stretch",
+        tecla = ctrl.atajos.texto("hablar") or tr("el atajo")
+        self.cuerpo.addLayout(fila(etiqueta(tr("Cómo leer la columna"), "h1"), "stretch",
                                    boton("×", self.close, "cerrar")))
         self.cuerpo.addWidget(LeyendaPuntos(ctrl))
-        self.cuerpo.addWidget(texto_sub(
+        self.cuerpo.addWidget(texto_sub(tr(
             "Clawd toma el color de tu enfoque: verde enfocado, ámbar saltando, rojo muy disperso, gris si no "
-            "estás. Con auriculares: reunión o video. Un aro ámbar en un círculo planificado: ya es su hora."))
-        self.cuerpo.addWidget(texto_sub(
-            f"Pasá el mouse por la columna para ver nombres y botones. Mantené <b>{tecla}</b> para hablarle."))
+            "estás. Con auriculares: reunión o video. Un aro ámbar en un círculo planificado: ya es su hora.")))
+        self.cuerpo.addWidget(texto_sub(tr(
+            "Pasá el mouse por la columna para ver nombres y botones. Mantené <b>{tecla}</b> para hablarle.",
+            tecla=tecla)))
 
     def keyPressEvent(self, e):
         if e.key() == Qt.Key_Escape:
@@ -4535,7 +4637,7 @@ class Control:
             sonar(nombre)
 
     def _tecla(self):
-        return self.atajos.texto("hablar") or "el atajo"
+        return self.atajos.texto("hablar") or tr("el atajo")
 
     # --- hablarle a Latido: Ctrl+J (mantener = walkie-talkie; tocar = corta solo al callarte)
     def _destino_voz(self):
@@ -4554,7 +4656,7 @@ class Control:
 
     def hablar(self, mantener=False):
         if self.voz is None:
-            self._avisar("La voz no está disponible: " + (VOZ_ERROR or "sin módulo"), ROJO, "error")
+            self._avisar(tr("La voz no está disponible: {motivo}", motivo=VOZ_ERROR or tr("sin módulo")), ROJO, "error")
             return
         if self.voz.ocupado():
             self.voz.parar()
@@ -4609,9 +4711,10 @@ class Control:
     def _voz_fallo(self, destino, motivo, oi=""):
         registro("voz fallo:", motivo)
         if destino is self.PTT:
-            self._avisar(f"<b>{motivo}</b><br><span style='color:{TXT2}'>Mantené {self._tecla()} y decí, por "
-                         "ejemplo: “revisar mails 20 minutos”, “terminé el informe”, "
-                         f"“resumen del día”, “qué tengo hoy”.</span>{oi}", ROJO, "error")
+            self._avisar(tr("<b>{motivo}</b><br><span style='color:{color}'>Mantené {tecla} y decí, por "
+                            "ejemplo: “revisar mails 20 minutos”, “terminé el informe”, "
+                            "“resumen del día”, “qué tengo hoy”.</span>{oi}", motivo=motivo, color=TXT2,
+                            tecla=self._tecla(), oi=oi), ROJO, "error")
 
     def _voz_texto(self, destino, txt):
         registro("oí:", repr(txt), "->", VOZ.interpretar_comando(txt)[0] if destino is self.PTT
@@ -4621,7 +4724,7 @@ class Control:
 
     def ejecutar_comando(self, txt):
         a, d = VOZ.interpretar_comando(txt)
-        oi = f"<br><span style='color:{TXT3}; font-size:11px'>Oí: “{txt}”</span>"
+        oi = tr("<br><span style='color:{color}; font-size:11px'>Oí: “{frase}”</span>", color=TXT3, frase=txt)
         dia = self.dia
         abrir = lambda t: (lambda: self.abrir_tarea(t, self._y_de(t)))  # noqa: E731
         if a == "resumen":
@@ -4636,15 +4739,15 @@ class Control:
             ahora = time.time()
             filas = []
             if act:
-                filas.append("<b>En curso:</b> " + ", ".join(
+                filas.append(tr("<b>En curso:</b> ") + ", ".join(
                     f"{esc(t['titulo'])} ({texto_resta(t['estimado'] * 60 - transcurrido(t, ahora))})"
                     for t in act))
             if pla:
-                filas.append("<b>Planificadas:</b> " + ", ".join(
+                filas.append(tr("<b>Planificadas:</b> ") + ", ".join(
                     (f"{hora_plan(t)} " if hora_plan(t) else "") + esc(t["titulo"]) for t in pla[:6]))
             if pau:
-                filas.append("<b>En pausa:</b> " + ", ".join(esc(t["titulo"]) for t in pau[:5]))
-            filas.append(f"<b>Hechas:</b> {hechas}")
+                filas.append(tr("<b>En pausa:</b> ") + ", ".join(esc(t["titulo"]) for t in pau[:5]))
+            filas.append(tr("<b>Hechas:</b> {hechas}", hechas=hechas))
             self._avisar("<br>".join(filas), AZUL, "listo")
         elif a == "planificar":
             self.abrir_plan()
@@ -4652,19 +4755,24 @@ class Control:
                 self.plan.texto.setPlainText(d["texto"])
                 self.plan._armar()
             else:
-                self._avisar(f"<b>Contame tu día</b><br>Mantené {self._tecla()} y hablá: horarios, cuánto le "
-                             "querés dedicar a cada cosa y en qué orden.", AZUL, "listo")
+                self._avisar(tr("<b>Contame tu día</b><br>Mantené {tecla} y hablá: horarios, cuánto le "
+                                "querés dedicar a cada cosa y en qué orden.", tecla=self._tecla()), AZUL, "listo")
         elif a == "pausar_todo":
             n = len(dia.activas())
             self.pausar_todo()
-            self._avisar(f"<b>Pausé {n} tarea{'s' if n != 1 else ''}</b>{oi}", AMBAR, "listo")
+            self._avisar(tr("<b>Pausé 1 tarea</b>{oi}", oi=oi) if n == 1 else
+                         tr("<b>Pausé {cantidad} tareas</b>{oi}", cantidad=n, oi=oi), AMBAR, "listo")
         elif a in ("terminar", "pausar", "empezar"):
             pool = {"terminar": [t for t in dia.tareas if t["estado"] != "hecha"],
                     "pausar": dia.activas(),
                     "empezar": [t for t in dia.tareas if t["estado"] in ("plan", "pausa")]}[a]
             t = VOZ.buscar_tarea(d["nombre"], pool)
             if t is None and a == "empezar":  # no existe: es una tarea nueva que arranca ya
-                resto = re.sub(r"^\s*(?:ahora\s+)?\S+\s+(?:con\s+|a\s+)?", "", d["texto"])
+                # en inglés el verbo puede ser de varias palabras ("back to", "let's start"): se usa el de voz_en
+                resto = re.sub(elegir(r"^\s*(?:ahora\s+)?\S+\s+(?:con\s+|a\s+)?",
+                                      r"^\s*(?:now\s+)?" + VOZ.EN._EMPEZAR +
+                                      r"\s+(?:working\s+on\s+|on\s+|with\s+)?(?:the\s+)?"), "", d["texto"],
+                               flags=re.I)
                 self._nueva_por_voz(*VOZ.interpretar_tarea(resto), empezar=True, oi=oi)
             elif t is None:
                 cand = parecidas(d["nombre"], pool)
@@ -4675,32 +4783,34 @@ class Control:
                 nombre = nombre[:1].upper() + nombre[1:]
                 if not cand and nombre and not es_ruido(nombre):
                     if a == "terminar":
-                        extra = [("Anotarla como hecha", lambda: self._crear_hecha(nombre))]
+                        extra = [(tr("Anotarla como hecha"), lambda: self._crear_hecha(nombre))]
                     else:
-                        extra = [(f"Crear «{nombre[:20]}»", lambda: self._nueva_por_voz(nombre, None, None, False))]
+                        extra = [(tr("Crear «{nombre}»", nombre=nombre[:20]),
+                                  lambda: self._nueva_por_voz(nombre, None, None, False))]
                 extra = extra or None
-                self._avisar(f"<b>No tengo una tarea así</b>" + ("<br>¿Era alguna de estas?" if cand else
-                             "<br>Decí el nombre como aparece en la columna.") + oi, ROJO, "error",
+                self._avisar(tr("<b>No tengo una tarea así</b>") + (tr("<br>¿Era alguna de estas?") if cand else
+                             tr("<br>Decí el nombre como aparece en la columna.")) + oi, ROJO, "error",
                              boton_extra=extra, segundos=20, ancho=330)
             elif a == "terminar":
                 self.terminar(t, avisar=False)
-                self._avisar(f"<b>✓ Terminada: «{esc(t['titulo'])}»</b><br>Te llevó "
-                             f"{fmt_dur(transcurrido(t, time.time()))} (estimaste "
-                             f"{fmt_dur(t['estimado'] * 60)}){oi}", VERDE, "listo",
-                             boton_extra=("Deshacer", self._deshacer_de(t)))
+                self._avisar(tr("<b>✓ Terminada: «{tarea}»</b><br>Te llevó {real} (estimaste {estimado}){oi}",
+                                tarea=esc(t['titulo']), real=fmt_dur(transcurrido(t, time.time())),
+                                estimado=fmt_dur(t['estimado'] * 60), oi=oi), VERDE, "listo",
+                             boton_extra=(tr("Deshacer"), self._deshacer_de(t)))
             elif a == "pausar":
                 self.pausar(t)
-                self._avisar(f"<b>❚❚ En pausa: «{esc(t['titulo'])}»</b>{oi}", AMBAR, "listo", abrir(t))
+                self._avisar(tr("<b>❚❚ En pausa: «{tarea}»</b>{oi}", tarea=esc(t['titulo']), oi=oi), AMBAR, "listo",
+                             abrir(t))
             else:
                 self.empezar(t, avisar=True, oi=oi)
         elif a == "nueva":
             self._nueva_por_voz(d["titulo"], d["minutos"], d["hora"], d["empezar"], oi)
         else:
-            self._voz_fallo(self.PTT, "No te entendí", oi)
+            self._voz_fallo(self.PTT, tr("No te entendí"), oi)
 
     def _nueva_por_voz(self, titulo, minutos, hora, empezar, oi=""):
         if not titulo or es_ruido(titulo):
-            self._voz_fallo(self.PTT, "No te entendí", oi)
+            self._voz_fallo(self.PTT, tr("No te entendí"), oi)
             return
         fotos = [self._deshacer_de(x) for x in self.dia.activas()]
         t = self.dia.nueva(titulo, "", minutos or 30, empezar and not hora, hora=hora)
@@ -4709,17 +4819,19 @@ class Control:
         self.cambio()
         est = f"~{fmt_dur((minutos or 30) * 60)}"
         if t["estado"] == "activa":
-            msg = f"<b>▶ Nueva tarea en curso: «{esc(titulo)}»</b><br>{est}"
+            msg = tr("<b>▶ Nueva tarea en curso: «{tarea}»</b><br>{estimado}", tarea=esc(titulo), estimado=est)
             if pausadas:
-                msg += " · pausé " + ", ".join(f"«{esc(x['titulo'])}»" for x in pausadas[:2])
+                msg += tr(" · pausé {tareas}", tareas=", ".join(tr("«{tarea}»", tarea=esc(x['titulo']))
+                                                                for x in pausadas[:2]))
         elif hora:
-            msg = f"<b>Planificada para las {hora}: «{esc(titulo)}»</b><br>{est}"
+            msg = tr("<b>Planificada para las {hora}: «{tarea}»</b><br>{estimado}", hora=hora, tarea=esc(titulo),
+                     estimado=est)
         else:
-            msg = f"<b>Anotada para después: «{esc(titulo)}»</b><br>{est}"
-        self._avisar(msg + f"<br><span style='color:{TXT2}'>Tocá para corregirla.</span>{oi}",
+            msg = tr("<b>Anotada para después: «{tarea}»</b><br>{estimado}", tarea=esc(titulo), estimado=est)
+        self._avisar(msg + tr("<br><span style='color:{color}'>Tocá para corregirla.</span>{oi}", color=TXT2, oi=oi),
                      t["color"], "listo", lambda: self.abrir_tarea(t, self._y_de(t)),
-                     boton_extra=[("Deshacer", lambda: self._quitar(t))]
-                     + ([("Seguir con las dos", lambda: [f() for f in fotos])] if pausadas else []))
+                     boton_extra=[(tr("Deshacer"), lambda: self._quitar(t))]
+                     + ([(tr("Seguir con las dos"), lambda: [f() for f in fotos])] if pausadas else []))
 
     def _crear_hecha(self, titulo):
         t = self.dia.nueva(titulo, "", 30, False)
@@ -4805,11 +4917,12 @@ class Control:
                 if transcurrido(t, ahora) >= est and t.get("aviso_est") != t["estimado"]:
                     t["aviso_est"] = t["estimado"]
                     cambio = True
-                    self._avisar(f"<b>Se cumplió el tiempo de «{esc(t['titulo'])}»</b><br>"
-                                 f"Estimaste {fmt_dur(est)}. ¿La terminás o le das más tiempo?",
+                    self._avisar(tr("<b>Se cumplió el tiempo de «{tarea}»</b><br>"
+                                    "Estimaste {estimado}. ¿La terminás o le das más tiempo?",
+                                    tarea=esc(t['titulo']), estimado=fmt_dur(est)),
                                  t["color"], "tiempo",
                                  lambda t=t: self.abrir_tarea(t, self._y_de(t)),
-                                 boton_extra=[("✓ Terminar", lambda t=t: self.terminar(t)),
+                                 boton_extra=[(tr("✓ Terminar"), lambda t=t: self.terminar(t)),
                                               ("+10 min", lambda t=t: self.extender(t, 10)),
                                               ("+30 min", lambda t=t: self.extender(t, 30))],
                                  segundos=45, ancho=320)
@@ -4822,10 +4935,10 @@ class Control:
                     t["aviso_hora"] = clave
                     cambio = True
                     if atraso <= 15 * 60:  # no avisar de golpe lo que ya pasó hace rato
-                        self._avisar(f"<b>Son las {hp}: te toca «{esc(t['titulo'])}»</b>",
+                        self._avisar(tr("<b>Son las {hora}: te toca «{tarea}»</b>", hora=hp, tarea=esc(t['titulo'])),
                                      t["color"], "toca", lambda t=t: self.abrir_tarea(t, self._y_de(t)),
-                                     boton_extra=[("▶ Empezar", lambda t=t: self.empezar(t, avisar=True)),
-                                                  ("En 15 min", lambda t=t: self.posponer(t, 15))],
+                                     boton_extra=[(tr("▶ Empezar"), lambda t=t: self.empezar(t, avisar=True)),
+                                                  (tr("En 15 min"), lambda t=t: self.posponer(t, 15))],
                                      segundos=45)
         if cambio:
             self.dia.guardar()
@@ -4866,20 +4979,20 @@ class Control:
         if not e:
             return ""
         if e["finde"]:
-            return "<b>Enfoque:</b> fin de semana, no mido nada<br>"
+            return tr("<b>Enfoque:</b> fin de semana, no mido nada<br>")
         if e["presencia"] == "ausente":
-            return "<b>Enfoque:</b> ausente (no estás usando la compu)<br>"
+            return tr("<b>Enfoque:</b> ausente (no estás usando la compu)<br>")
         if e["pasivo"]:
-            que = "en reunión" if e["presencia"] == "reunion" else "mirando o escuchando"
-            return f"<b>Enfoque:</b> {que} · cuenta como foco<br>"
+            que = tr("en reunión") if e["presencia"] == "reunion" else tr("mirando o escuchando")
+            return tr("<b>Enfoque:</b> {estado} · cuenta como foco<br>", estado=que)
         if e["base"] == "midiendo":
             h = self.enfoque.progreso_base() or 0
-            return f"<b>Midiendo tu semana:</b> {coma(h, 0)} h de {ENF.BASE_HORAS}<br>"
+            return tr("<b>Midiendo tu semana:</b> {horas} h de {total}<br>", horas=coma(h, 0), total=ENF.BASE_HORAS)
         if not e["listo"]:
-            return "<b>Enfoque:</b> midiendo… (necesito un par de minutos)<br>"
+            return tr("<b>Enfoque:</b> midiendo… (necesito un par de minutos)<br>")
         col = color_enfoque(e["nivel"]).name()
-        return (f"<b style='color:{col}'>{e['texto']}</b> · {coma(e['cpm'])} cambios/min "
-                f"(lo normal para vos: {coma(self.enfoque.normal)})<br>")
+        return tr("<b style='color:{color}'>{estado}</b> · {cambios} cambios/min (lo normal para vos: {normal})<br>",
+                  color=col, estado=e['texto'], cambios=coma(e['cpm']), normal=coma(self.enfoque.normal))
 
     def guardar_enfoque_cfg(self):
         guardar_cfg(self.cfg)
@@ -4892,7 +5005,7 @@ class Control:
 
     def abrir_enfoque(self, pagina="hoy", lunes=None):
         if self.enfoque is None:
-            self._avisar("El detector de enfoque no está disponible.", ROJO, "error")
+            self._avisar(tr("El detector de enfoque no está disponible."), ROJO, "error")
             return
         try:
             if self.ventana_enfoque is not None and self.ventana_enfoque.isVisible():
@@ -4930,8 +5043,9 @@ class Control:
                 enf.proponer_meta(inf, lunes + timedelta(days=7))
                 self._escribir_informe(lunes)
                 self.columna.animar("festejo")
-                self._avisar(f"<b>Tu semana de medición está lista</b><br>Tu normal: {coma(normal)} "
-                             "cambios por minuto. Ya se prenden los colores. Tocá para ver tu informe.",
+                self._avisar(tr("<b>Tu semana de medición está lista</b><br>Tu normal: {cambios} "
+                                "cambios por minuto. Ya se prenden los colores. Tocá para ver tu informe.",
+                                cambios=coma(normal)),
                              VERDE, "listo", lambda: self.abrir_enfoque("semana", lunes))
                 registro("línea base lista, normal", normal)
             previa = lunes - timedelta(days=7)
@@ -4944,8 +5058,8 @@ class Control:
                     enf.cerrar_meta(previa, inf)
                     enf.proponer_meta(inf, lunes)
                     self._escribir_informe(previa)
-                    self._avisar("<b>Tu informe de la semana está listo</b><br>" + inf["texto"] +
-                                 "<br>Tocá para verlo.", AZUL, "listo",
+                    self._avisar(tr("<b>Tu informe de la semana está listo</b><br>{resumen}<br>Tocá para verlo.",
+                                    resumen=inf["texto"]), AZUL, "listo",
                                  lambda: self.abrir_enfoque("semana", previa))
             if self.planificador is not None and (not hasattr(self, "_ctx_t") or
                                                   time.time() - self._ctx_t > 1800):
@@ -5018,13 +5132,15 @@ class Control:
         afuera = [p for p, s in recientes.most_common()
                   if p not in suyos and p.split("#")[0] not in ignorar and s >= rec_tot * 0.1][:2]
         de_siempre = [p for p, _ in Counter(perfil).most_common(2)]
-        self._avisar(
-            f"<b>¿Seguís con «{esc(t['titulo'])}»?</b><br>"
-            f"Hace {SEGUIS_MIN} min que estás en {esc(' y '.join(map(nombre_programa, afuera)))}; "
-            f"en esta tarea solés usar {esc(' y '.join(map(nombre_programa, de_siempre)))}.",
+        y = tr(" y ")
+        self._avisar(tr(
+            "<b>¿Seguís con «{tarea}»?</b><br>"
+            "Hace {minutos} min que estás en {afuera}; en esta tarea solés usar {de_siempre}.",
+            tarea=esc(t['titulo']), minutos=SEGUIS_MIN, afuera=esc(y.join(map(nombre_programa, afuera))),
+            de_siempre=esc(y.join(map(nombre_programa, de_siempre)))),
             AZUL, "toca", segundos=60, ancho=330,
-            boton_extra=[("Sí, sigo", lambda: self._seguis_si(t, afuera)),
-                         ("❚❚  Pausarla", lambda: self.pausar(t))])
+            boton_extra=[(tr("Sí, sigo"), lambda: self._seguis_si(t, afuera)),
+                         (tr("❚❚  Pausarla"), lambda: self.pausar(t))])
         registro("¿seguís con…? preguntado")
         return t
 
@@ -5087,12 +5203,13 @@ class Control:
         self.columna.animar("salto")
         self.cambio()
         if otras and avisar is not None:
-            nombres = ", ".join(f"«{esc(x['titulo'])}»" for x in otras[:2])
-            self._avisar(f"<b>▶ En curso: «{esc(t['titulo'])}»</b><br>Pausé {nombres} para que vayas de a una."
+            nombres = ", ".join(tr("«{tarea}»", tarea=esc(x['titulo'])) for x in otras[:2])
+            self._avisar(tr("<b>▶ En curso: «{tarea}»</b><br>Pausé {pausadas} para que vayas de a una.",
+                            tarea=esc(t['titulo']), pausadas=nombres)
                          + oi, t["color"], "listo",
-                         boton_extra=("Seguir con las dos", lambda: [f() for f in fotos]))
+                         boton_extra=(tr("Seguir con las dos"), lambda: [f() for f in fotos]))
         elif avisar:
-            self._avisar(f"<b>▶ En curso: «{esc(t['titulo'])}»</b>{oi}", t["color"], "listo",
+            self._avisar(tr("<b>▶ En curso: «{tarea}»</b>{oi}", tarea=esc(t['titulo']), oi=oi), t["color"], "listo",
                          lambda: self.abrir_tarea(t, self._y_de(t)))
 
     def extender(self, t, minutos):
@@ -5133,15 +5250,15 @@ class Control:
         self.columna.animar("festejo")
         self.cambio()
         if avisar:
-            self._avisar(f"<b>✓ Terminada: «{esc(t['titulo'])}»</b>", VERDE, "listo",
-                         boton_extra=("Deshacer", deshacer))
+            self._avisar(tr("<b>✓ Terminada: «{tarea}»</b>", tarea=esc(t['titulo'])), VERDE, "listo",
+                         boton_extra=(tr("Deshacer"), deshacer))
 
     def borrar(self, t):
         deshacer = self._deshacer_de(t)
         self.dia.borrar(t)
         self.cambio()
-        self._avisar(f"<b>Borrada: «{esc(t['titulo'])}»</b>", TXT3, "listo",
-                     boton_extra=("Deshacer", deshacer))
+        self._avisar(tr("<b>Borrada: «{tarea}»</b>", tarea=esc(t['titulo'])), TXT3, "listo",
+                     boton_extra=(tr("Deshacer"), deshacer))
 
     def pausar_todo(self):
         for t in self.dia.activas():
@@ -5222,15 +5339,15 @@ class Control:
         m.exec(pos)
 
     def bienvenida(self):
-        tecla = self.atajos.texto("hablar") or "el atajo"
-        self._avisar(
+        tecla = self.atajos.texto("hablar") or tr("el atajo")
+        self._avisar(tr(
             "<b>Hola, soy Latido</b><br>Te ayudo a llevar tus tareas del día y a ver en qué se te va el tiempo."
-            f"<br><br><b>1.</b> Mantené <b>{tecla}</b> y decí, por ejemplo: <i>“revisar mails 20 minutos”</i>."
+            "<br><br><b>1.</b> Mantené <b>{tecla}</b> y decí, por ejemplo: <i>“revisar mails 20 minutos”</i>."
             "<br><b>2.</b> Cada círculo de la columna es una tarea: pasá el mouse para ver nombres y botones."
-            "<br><b>3.</b> Tocá a Clawd para el menú y el panel con tu día.",
+            "<br><b>3.</b> Tocá a Clawd para el menú y el panel con tu día.", tecla=tecla),
             CLAWD, "listo", segundos=0, ancho=380,
-            boton_extra=[("Escribir una tarea", lambda: self.dialogo_nueva(False)),
-                         ("Cómo leer la columna", self.mostrar_ayuda)])
+            boton_extra=[(tr("Escribir una tarea"), lambda: self.dialogo_nueva(False)),
+                         (tr("Cómo leer la columna"), self.mostrar_ayuda)])
         self.burbuja.al_cerrar = self._intro_vista
 
     def _intro_vista(self):
@@ -5250,15 +5367,15 @@ class Control:
         self.ayuda.show()
 
     def mostrar_ayuda_texto(self):
-        tecla = self.atajos.texto("hablar") or "el atajo"
-        self._avisar(
+        tecla = self.atajos.texto("hablar") or tr("el atajo")
+        self._avisar(tr(
             "<b>Cómo leer Latido</b><br>"
             "• Cada círculo es una tarea. El número es <b>cuánto le queda</b> (con + si te pasaste).<br>"
             "• Borde punteado: planificada · anillo que se vacía: en curso · ❚❚: en pausa · "
             "rojo: te pasaste · aro ámbar: ya es su hora.<br>"
             "• Clawd toma el color de tu enfoque: verde enfocado, ámbar saltando, rojo muy disperso, "
             "gris si no estás. Con auriculares: reunión o video.<br>"
-            f"• Pasá el mouse por la columna para ver nombres y botones. Mantené {tecla} para hablarle.",
+            "• Pasá el mouse por la columna para ver nombres y botones. Mantené {tecla} para hablarle.", tecla=tecla),
             AZUL, "listo", segundos=40, ancho=380)
 
     def mover_a(self, pantalla):
@@ -5329,29 +5446,29 @@ class Control:
         m = estilizar_menu(QMenu())
         if self.voz is not None:
             f9 = self.atajos.texto("hablar")
-            accion(m, "◉   Hablarle a Latido\t" + (f"{f9} (mantené)" if f9 else ""),
+            accion(m, tr("◉   Hablarle a Latido") + "\t" + (tr("{tecla} (mantené)", tecla=f9) if f9 else ""),
                    lambda: self.hablar())
-        accion(m, "+   Nueva tarea\t" + self.atajos.texto("dictar"), lambda: self.dialogo_nueva(False))
-        accion(m, "☰   Planificar el día\t" + self.atajos.texto("planificar"), self.abrir_plan)
+        accion(m, tr("+   Nueva tarea") + "\t" + self.atajos.texto("dictar"), lambda: self.dialogo_nueva(False))
+        accion(m, tr("☰   Planificar el día") + "\t" + self.atajos.texto("planificar"), self.abrir_plan)
         if self.dia.activas():
-            accion(m, "❚❚  Pausar todo", self.pausar_todo)
+            accion(m, tr("❚❚  Pausar todo"), self.pausar_todo)
         m.addSeparator()
-        accion(m, "◎   Abrir Latido  (hoy, semana, ajustes)", lambda: self.abrir_enfoque("hoy"))
-        accion(m, "?    Cómo leer Latido", self.mostrar_ayuda)
+        accion(m, tr("◎   Abrir Latido  (hoy, semana, ajustes)"), lambda: self.abrir_enfoque("hoy"))
+        accion(m, tr("?    Cómo leer Latido"), self.mostrar_ayuda)
         m.addSeparator()
-        accion(m, "Salir", self.salir)
+        accion(m, tr("Salir"), self.salir)
         m.exec(pos)
 
     def menu_tarea(self, t, pos):
         m = estilizar_menu(QMenu())
         if t["estado"] == "activa":
-            accion(m, "❚❚  Pausar", lambda: self.pausar(t))
+            accion(m, tr("❚❚  Pausar"), lambda: self.pausar(t))
         else:
-            accion(m, "▶︎  Reanudar" if t["segs"] else "▶︎  Empezar", lambda: self.empezar(t))
-        accion(m, "✓   Terminar", lambda: self.terminar(t))
+            accion(m, tr("▶︎  Reanudar") if t["segs"] else tr("▶︎  Empezar"), lambda: self.empezar(t))
+        accion(m, tr("✓   Terminar"), lambda: self.terminar(t))
         m.addSeparator()
         y = next((cy for _, cy, _, x in self.columna.items if x is t), self.columna.height() / 2)
-        accion(m, "Ver detalle", lambda: self.abrir_tarea(t, y))
+        accion(m, tr("Ver detalle"), lambda: self.abrir_tarea(t, y))
         m.exec(pos)
 
 

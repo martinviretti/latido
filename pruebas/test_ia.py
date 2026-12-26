@@ -2,6 +2,7 @@
 No llama a ninguna IA real ni toca config.json: la bóveda de keys es en memoria, salvo una prueba
 que escribe y borra una credencial descartable para comprobar el Administrador de credenciales."""
 import json, os, sys, tempfile, threading, time, uuid
+os.environ.setdefault("LATIDO_IDIOMA", "es")  # las pruebas comparan textos en español
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 os.environ.setdefault("LATIDO_DATOS", tempfile.mkdtemp())

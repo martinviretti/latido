@@ -17,12 +17,17 @@ import threading
 import time
 import winreg
 
+from idioma import tr
+
 user32 = ctypes.windll.user32
 shell32 = ctypes.windll.shell32
 
 ACTIVO, REUNION, MIRANDO, AUSENTE = "activo", "reunion", "mirando", "ausente"
 PASIVOS = (REUNION, MIRANDO)
-EN_LLAMADA = "en llamada"  # detalle de ACTIVO: usás la compu con una reunión en curso
+EN_LLAMADA = tr("en llamada")  # detalle de ACTIVO: usás la compu con una reunión en curso
+# El detalle se muestra tal cual en la ventana, así que ya va traducido. No se guarda en disco:
+# quien lo compare tiene que usar estas constantes, nunca el texto.
+BLOQUEADA = tr("pantalla bloqueada")
 
 INACTIVO = 120            # s sin tocar nada para dejar de ser "activo"
 TOPE = 3 * 3600           # más de 3 h sin tocar nada: ausente sí o sí
@@ -271,22 +276,22 @@ class Presencia:
             except Exception:
                 bloq = False
         if bloq:
-            return AUSENTE, "pantalla bloqueada"
+            return AUSENTE, BLOQUEADA
         if inactivo >= TOPE:
-            return AUSENTE, "más de 3 h sin tocar nada"
+            return AUSENTE, tr("más de 3 h sin tocar nada")
         if ahora - self._ultima_lectura >= 5:  # señales caras: cada 5 s, en otro hilo
             self._ultima_lectura = ahora
             self.senales.pedir(proc=proc)
         s = self.senales
         if s.en_llamada():
-            return REUNION, "micrófono o cámara en uso"
+            return REUNION, tr("micrófono o cámara en uso")
         if proc and proc not in MUSICA and s.suena(proc, ahora):
-            return MIRANDO, "sonando en " + proc
+            return MIRANDO, tr("sonando en {programa}", programa=proc)
         raiz = (proc or "").removesuffix(".exe")
         if raiz and proc not in MUSICA and any(raiz in m for m in s.medios):
-            return MIRANDO, "reproduciendo en " + proc  # cubre partes en silencio del video
+            return MIRANDO, tr("reproduciendo en {programa}", programa=proc)  # cubre partes en silencio del video
         if s.completa:
-            return MIRANDO, "pantalla completa"
+            return MIRANDO, tr("pantalla completa")
         if proc and proc not in SIN_CPU and s.trabaja(proc):
-            return MIRANDO, "programa trabajando (" + proc + ")"  # ej. Claude respondiendo
-        return AUSENTE, "sin señales"
+            return MIRANDO, tr("programa trabajando ({programa})", programa=proc)  # ej. Claude respondiendo
+        return AUSENTE, tr("sin señales")

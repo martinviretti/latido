@@ -204,7 +204,7 @@ const PASOS = [
     ] },
   { cap: "Tareas", t: "Planificar el día", sub: "Ctrl+Alt+P. Contale el día como te salga.",
     img: "plan",
-    html: "<p>Ejemplo: <i>“a las 9:30 la daily, después el informe DLP como hora y media, a la tarde mails”</i>.</p>" +
+    html: "<p>Ejemplo: <i>“a las 9:30 la daily, después el informe trimestral como hora y media, a la tarde mails”</i>.</p>" +
       "<div class='flujo'><div>Hablás o escribís</div><div class='flecha'>→</div><div>La IA que elegiste en Ajustes arma el plan</div><div class='flecha'>→</div><div>Lo corregís</div><div class='flecha'>→</div><div>Quedan las tareas planificadas con hora</div></div>" +
       "<p>Respeta tus horarios, orden y duraciones; no agrega cosas que no dijiste. Si es tarde o hablás de mañana, planifica para mañana. Si la IA no responde, arma un plan simple local.</p>" +
       "<p>Por defecto usa tu Claude Code (<code>claude -p</code>). En Ajustes podés elegir la API de Anthropic o un modelo local.</p>",
@@ -286,11 +286,12 @@ const PASOS = [
       [265, 97, "Tamaño", "Normal, o compacta: sin números en los círculos."],
       [265, 129, "Personaje", "Clawd o un corazón."],
       [265, 162, "Estilo", "Años 90 o Actual. Cambiarlo reinicia Latido."],
-      [192, 192, "Siempre visible", "La columna queda encima de las otras ventanas."],
-      [192, 217, "De a una tarea", "Al empezar una tarea pausa las demás."],
-      [210, 322, "Atajo para hablarle", "Ctrl+J, Ctrl+Alt+Espacio o Ctrl+Shift+Espacio."],
-      [410, 378, "Palabras que usás seguido", "Clientes, siglas, nombres: así la voz las entiende bien (ej. Netskope, Purview)."],
-      [350, 461, "Planificador", "Qué IA arma tu plan. Lo ves en el paso siguiente."]
+      [265, 195, "Idioma", "Como Windows, Español o English. Cambia la interfaz y la voz: en inglés entiende \"start the report\" o \"I finished the report\". Reinicia Latido."],
+      [192, 225, "Siempre visible", "La columna queda encima de las otras ventanas."],
+      [192, 250, "De a una tarea", "Al empezar una tarea pausa las demás."],
+      [210, 381, "Atajo para hablarle", "Ctrl+J, Ctrl+Alt+Espacio o Ctrl+Shift+Espacio."],
+      [410, 437, "Palabras que usás seguido", "Clientes, siglas, nombres: así la voz las entiende bien (ej. nombres de clientes o siglas de tu equipo)."],
+      [350, 472, "Planificador", "Qué IA arma tu plan. Lo ves en el paso siguiente."]
     ],
     nota: "Más abajo: el planificador, lo normal para vos, cuántos minutos mirar, la presencia, programas que no cuentan como salto, el estado de la extensión del navegador y el detector de enfoque (siempre arranca prendido; mide de lunes a viernes)." },
   { cap: "Configurar", t: "Qué IA arma tu plan", sub: "Ajustes → Planificador. Elegís el proveedor y lo probás.",
@@ -487,7 +488,7 @@ function probadorVoz() {
   const ej = ["revisar mails 20 minutos", "reunión con Juan a las 16", "empezar el informe", "pausar todo",
               "terminé los mails", "qué tengo", "resumen", "planificar el día: a las 9:30 la daily", "eh bueno nada"];
   return `<div class="voz"><b>Probá qué entendería</b><p class="pista" style="margin:2px 0 8px">Escribí una frase como si se la dijeras. Es la misma lógica que usa Latido, simplificada.</p>
-    <input id="frase" placeholder="Ej.: armar el informe DLP hora y media" autocomplete="off">
+    <input id="frase" placeholder="Ej.: armar el informe trimestral hora y media" autocomplete="off">
     <div class="ejemplos">${ej.map((e) => `<button>${e}</button>`).join("")}</div>
     <div class="res-voz" id="resvoz"><span class="pista">Acá aparece lo que haría.</span></div></div>`;
 }

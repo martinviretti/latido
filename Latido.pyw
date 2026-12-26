@@ -5412,7 +5412,11 @@ def main():
         return
     R.preparar()
     kernel32 = ctypes.windll.kernel32
-    kernel32.CreateMutexW(None, False, "Local\\Latido_unica_instancia")
+    candado = "Local\\Latido_unica_instancia"
+    if os.environ.get("LATIDO_DATOS"):  # pruebas: una instancia por carpeta, sin chocar con el Latido real
+        import hashlib
+        candado += "_" + hashlib.sha1(str(R.USUARIO).encode()).hexdigest()[:12]
+    kernel32.CreateMutexW(None, False, candado)
     if kernel32.GetLastError() == 183:  # ya está abierta
         return
     import traceback

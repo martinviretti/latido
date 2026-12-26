@@ -626,6 +626,8 @@ class _Motor:
 
     def transcribir(self, audio, pista):
         pico = float(np.abs(audio).max()) if audio.size else 0
+        if pico < 0.003:  # silencio total (o micrófono muteado): Whisper inventaría palabras sueltas
+            return ""
         if 0 < pico < 0.5:  # micrófono bajito: normalizar ayuda a Whisper
             audio = audio * (0.9 / pico)
         datos = audio.astype(np.float32).tolist()

@@ -20,7 +20,7 @@ Cada punto tiene un criterio que se puede medir. Un punto está hecho cuando el 
 | # | Área | Criterio de hecho | Estado |
 |---|---|---|---|
 | 1 | Datos | Instalado, guarda todo en `%LOCALAPPDATA%\Latido` y no escribe nada en la carpeta del programa. Desde el código fuente sigue igual que antes | **hecho**: `rutas.py` y 15 pruebas en `pruebas/test_rutas.py` |
-| 2 | Paquete | `Latido.exe` arranca en una consola sin Python en el PATH. La voz, el detector de enfoque y el planificador andan | pendiente |
+| 2 | Paquete | `Latido.exe` arranca en una consola sin Python en el PATH. La voz, el detector de enfoque y el planificador andan | **hecho**: `probar_exe.py`, 11 de 11 con un PATH sin Python |
 | 3 | Instalador | Un solo `Latido-Setup-x.y.z.exe`, por usuario (sin admin), con el modelo de voz. Crea accesos directos, opción de arrancar con Windows y desinstalador que pregunta si borrar tus datos | pendiente |
 | 4 | Idioma | Toda la interfaz y los comandos de voz en español e inglés. Una prueba verifica que no falte ninguna clave en ninguno de los dos idiomas | pendiente |
 | 5 | Primer arranque | Una persona nueva llega a su primera tarea corriendo en menos de 1 minuto, guiada por la bienvenida | pendiente |
@@ -34,5 +34,6 @@ Cada punto tiene un criterio que se puede medir. Un punto está hecho cuando el 
 
 (una línea por iteración, la más nueva arriba)
 
+- 26/12: criterio 2. `Latido.exe` con PyInstaller (896 MB). El motor de voz es el mismo exe con `--servidor`. Arreglado: con silencio total Whisper inventaba "y". La receta del instalador ya está lista; falta Inno Setup en la PC. La primera carga de la voz tarda ~90 s (compila el caché), y eso hay que explicarlo en el primer arranque (criterio 5).
 - 26/12: criterio 1. `rutas.py` separa los archivos del programa de los tuyos. El motor de voz y el reinicio ahora funcionan también desde un `Latido.exe`.
 - 26/12: hoja de ruta y línea base.

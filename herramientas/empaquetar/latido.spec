@@ -16,7 +16,7 @@ datas = [
     (str(MODELO), "modelos/whisper-small-fp16-ov"),
 ]
 binaries = []
-hiddenimports = ["voz", "ia", "enfoque", "presencia", "navegador", "rutas"]
+hiddenimports = ["voz", "ia", "enfoque", "presencia", "navegador", "rutas", "version"]
 
 # OpenVINO trae sus plugins (CPU, GPU, NPU) y librerías como archivos sueltos: van todos
 for paquete in ("openvino", "openvino_genai", "openvino_tokenizers"):

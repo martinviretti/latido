@@ -400,8 +400,11 @@ Escritura atómica (`.tmp` y después replace); un archivo dañado se aparta con
 | `pruebas/test_nav.py` | "En duda", navegador por categoría, programa trabajando, receptor HTTP |
 | `pruebas/test_ia.py` | Proveedores con servidores falsos, credenciales, elección del `claude.exe` más nuevo |
 | `pruebas/test_actividad.py` | Actividad por tarea (reparto entre tareas, segundos "en duda"), aviso "¿Seguís con…?", tarjeta, línea de tiempo e historial, offscreen |
+| `pruebas/test_rutas.py` | Dónde guarda cada cosa: código, instalado (simulado) y pruebas |
+| `pruebas/test_motor_voz.py` | Motor de voz con un Whisper falso: silencio y ruido no llegan al modelo, alucinaciones conocidas se descartan |
 | `pruebas/test_ext.js` | Lógica de la extensión con node (categorías, envío, incógnito) |
 | `herramientas/recorrido/` | Saca capturas offscreen con datos de ejemplo y arma `docs/recorrido.html` |
+| `herramientas/empaquetar/` | `latido.spec` (PyInstaller, modo carpeta, modelo adentro), `probar_exe.py` (humo sin Python en el PATH), `latido.iss` (instalador por usuario) y `empaquetar.ps1`, que hace los tres pasos |
 | `herramientas/reiniciar_latido.ps1` | Cierra Latido y su motor de voz y lo vuelve a abrir |
 
 ---

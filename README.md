@@ -29,6 +29,19 @@ python -m venv "$env:USERPROFILE\.venvs\latido"
 2. **Accesos directos:** `.\crear_acceso_directo.ps1` crea uno en el Escritorio y otro en Inicio, para que arranque solo. Con `-SinInicio` no arranca solo.
 3. **Planificador:** por defecto usa Claude Code logueado: el más nuevo que encuentre (el de la terminal o el que trae la app de escritorio de Claude). En Ajustes → Planificador podés elegir la API de Anthropic o un servicio compatible con OpenAI (OpenAI, OpenRouter, Ollama, LM Studio). La API key se guarda en el Administrador de credenciales de Windows o se lee de `ANTHROPIC_API_KEY` / `OPENAI_API_KEY`, nunca en `config.json`.
 
+## Armar el ejecutable y el instalador
+
+```powershell
+cd herramientas\empaquetar
+.\empaquetar.ps1
+```
+
+1. Arma `Latido.exe` con PyInstaller, en `dist\Latido\` (~900 MB, con el modelo de voz adentro). Funciona sin Python instalado.
+2. Lo prueba como lo usaría alguien sin Python (`probar_exe.py`): carga el motor de voz, arranca la app y verifica que no escriba en la carpeta del programa.
+3. Si tenés [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`), arma `salida\Latido-Setup-x.y.z.exe`. Se instala por usuario, sin permisos de administrador. Tus datos quedan en `%LOCALAPPDATA%\Latido` y al desinstalar te pregunta si borrarlos.
+
+La versión está en `version.py`.
+
 ## Privacidad
 
 Nunca lee el contenido de la pantalla, los títulos de las ventanas ni lo que se dice. No usa la cámara. Tus datos (`config.json`, `datos\`, `enfoque\`, `historial\`) quedan en tu PC y están en `.gitignore`.
@@ -43,6 +56,7 @@ Nunca lee el contenido de la pantalla, los títulos de las ventanas ni lo que se
 | `navegador.py` | Recibe la categoría de la extensión (127.0.0.1) |
 | `voz.py` | Dictado local (Whisper/OpenVINO, en un proceso aparte: `voz.py --servidor`) y planificador |
 | `ia.py` | Proveedores de IA del planificador (Claude Code, API de Anthropic, compatible OpenAI) y API keys |
+| `version.py` | Número de versión (Ajustes, instalador) |
 | `rutas.py` | Dónde guarda cada cosa: junto al código, en `%LOCALAPPDATA%\Latido` si está instalado, o en una carpeta temporal en las pruebas |
 | `extension_navegador/` | Extensión opcional para Edge/Chrome |
 | `docs/recorrido.html` | Recorrido interactivo |
@@ -50,6 +64,7 @@ Nunca lee el contenido de la pantalla, los títulos de las ventanas ni lo que se
 | `docs/vendor/mermaid.min.js` | Mermaid, para que `diseno.html` dibuje los diagramas sin internet |
 | `docs/resumen_diseno.md` | El mismo resumen en Markdown con Mermaid |
 | `herramientas/recorrido/` | Regenera el recorrido con capturas nuevas |
+| `herramientas/empaquetar/` | Arma `Latido.exe` (PyInstaller), lo prueba y arma el instalador (Inno Setup) |
 | `herramientas/reiniciar_latido.ps1` | Cierra Latido y su motor de voz y lo vuelve a abrir |
 | `pruebas/` | Pruebas |
 | `requirements.txt` | Paquetes de Python |
@@ -72,6 +87,7 @@ Corre Latido offscreen con datos de ejemplo en una carpeta temporal, sin tocar t
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_ia.py
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_actividad.py
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_rutas.py
+& "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_motor_voz.py
 node pruebas\test_ext.js extension_navegador\background.js
 ```
 

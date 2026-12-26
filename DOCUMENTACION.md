@@ -285,11 +285,12 @@ La extensión del navegador habla con Latido por `127.0.0.1:47615`, solo dentro 
 | `navegador.py` | Recibe la categoría de la extensión del navegador. |
 | `voz.py` | Dictado local con Whisper y planificador (arma el pedido y valida el plan). |
 | `ia.py` | Proveedores de IA del planificador y guardado de la API key. |
+| `version.py` | Número de versión. |
 | `rutas.py` | Dónde va cada cosa: desde el código, instalado (`%LOCALAPPDATA%\Latido`) o en pruebas (`LATIDO_DATOS`). |
 | `extension_navegador\` | La extensión opcional para Edge/Chrome. |
 | `docs\` | El recorrido interactivo (`recorrido.html`), el resumen de diseño (`resumen_diseno.md`) y su versión para recorrer (`diseno.html`, que usa `vendor\mermaid.min.js`). |
-| `herramientas\` | Generador del recorrido (`recorrido\`) y `reiniciar_latido.ps1`. |
-| `pruebas\` | Pruebas (`test_nav.py`, `test_ia.py`, `test_actividad.py`, `test_rutas.py`, `test_ext.js`). |
+| `herramientas\` | Generador del recorrido (`recorrido\`), empaquetado (`empaquetar\`: `Latido.exe`, su prueba y el instalador) y `reiniciar_latido.ps1`. |
+| `pruebas\` | Pruebas (`test_nav.py`, `test_ia.py`, `test_actividad.py`, `test_rutas.py`, `test_motor_voz.py`, `test_ext.js`). |
 | `requirements.txt` | Paquetes de Python que necesita. |
 | `modelos\`, `sonidos\` | Modelo de voz (y el caché que arma OpenVINO) y sonidos. Se generan o se bajan en tu PC, no se suben. |
 

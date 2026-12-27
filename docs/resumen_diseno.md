@@ -47,7 +47,7 @@ mindmap
 |---|---|---|
 | **Columna** | Siempre visible, abajo a la derecha | Ver tus tareas y su tiempo de un vistazo |
 | **Rótulos** | Pasar el mouse por la columna | Nombres, estado y botones ▶ ❚❚ ✓ |
-| **Personaje** (Clawd o corazón) | Abajo de la columna | Su color es tu enfoque; click derecho abre el menú |
+| **Personaje** (Lati, corazón o Clawd) | Abajo de la columna | Su color es tu enfoque; click derecho abre el menú |
 | **Tarjeta de tarea** | Click en un círculo | Editar título, descripción, estimado, avance; ver en qué programas se fue su tiempo |
 | **Planificar el día** | `Ctrl+Alt+P` o menú | Contar el día y recibir un plan con horarios |
 | **Avisos** | Solos, junto a la columna | Tiempo cumplido, hora de una tarea, "¿lo estabas mirando?", "¿seguís con…?" |

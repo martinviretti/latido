@@ -9,7 +9,7 @@ ESTILO = sys.argv[1] if len(sys.argv) > 1 else "90s"
 TAM = sys.argv[2] if len(sys.argv) > 2 else "normal"
 L, RAIZ = preparar(ESTILO, screens=[{"name": "s1", "x": 0, "y": 0, "width": 1280, "height": 752,
                                       "logicalDpi": 96, "dpr": 1}],
-                   cfg_extra={"x": 1150, "bottom": 700, "encima": True, "personaje": "claude", "tamano": TAM})
+                   cfg_extra={"x": 1150, "bottom": 700, "encima": True, "personaje": "lati", "tamano": TAM})
 print("ENF:", L.ENF, getattr(L, "ENF_ERROR", ""))
 from PySide6.QtCore import Qt, QPoint, QRect
 from PySide6.QtGui import QFont, QPixmap, QPainter, QColor

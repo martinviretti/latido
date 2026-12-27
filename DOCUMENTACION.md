@@ -8,7 +8,7 @@ Latido es una columna chiquita al costado de la pantalla. Ahí ves tus tareas de
 
 ## 1. La columna
 
-Es lo que ves siempre, abajo a la derecha. **Cada círculo es una tarea.** Abajo de todo está el personaje (Clawd, o un corazón si lo cambiás en Ajustes).
+Es lo que ves siempre, abajo a la derecha. **Cada círculo es una tarea.** Abajo de todo está el personaje: **Lati**, un corazoncito pixelado (o un corazón que late, o Clawd, si lo cambiás en Ajustes).
 
 | Cómo se ve el círculo | Qué significa |
 |---|---|
@@ -170,7 +170,7 @@ Como máximo hay 3 avisos de los que se cierran solos; si llega otro, se va el m
 ### Ajustes
 - **La columna**:
   - Tamaño (normal o compacta, sin números).
-  - Personaje (Clawd o corazón).
+  - Personaje (Lati, corazón o Clawd).
   - Estilo (Años 90 o Actual; cambiarlo reinicia Latido).
   - **Idioma**: Como Windows, Español o English. Cambia la interfaz, la voz (Whisper escucha en ese idioma y entiende los comandos en ese idioma) y el pedido al planificador. Reinicia Latido.
   - **Siempre visible, encima de las otras ventanas**.
@@ -189,6 +189,7 @@ Como máximo hay 3 avisos de los que se cierran solos; si llega otro, se va el m
 
 ### Privacidad
 - Qué mira y qué no (ver 9), dónde se guarda y los botones **Abrir carpeta de datos** y **Borrar mis datos de enfoque**.
+- Abajo de todo, la versión de Latido y el link al código y las novedades.
 
 ---
 

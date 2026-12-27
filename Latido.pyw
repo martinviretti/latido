@@ -39,6 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rutas as R  # dónde vive cada cosa: código, instalado o pruebas
 from idioma import tr, elegir, INGLES
 import idioma as IDI
+from version import VERSION
 BASE = R.APP
 try:  # la voz es opcional: si algo falta, Latido anda igual sin micrófono
     import voz as VOZ
@@ -961,6 +962,77 @@ def dibujar_clawd(p, cx, cy, uw, pose=None, color=CLAWD):
             px(x, 1, ojo)
 
 
+# ------------------------------------------------------------------ Lati, el personaje de Latido
+# Un corazón pixelado con brazos y piernas. Misma caja (18 x 10 pixeles) y mismas poses que el
+# anterior, así todas las animaciones (salto, festejo, saludo, mirar, baile) le sirven igual.
+LATI = "#EC6F8E"
+LATI_OJO = "#2a1018"
+LATI_CUERPO = [  # columnas 4..13, filas de un pixel
+    ".XXX..XXX.",
+    "XXXXXXXXXX",
+    "XXXXXXXXXX",
+    "XXXXXXXXXX",
+    ".XXXXXXXX.",
+    "..XXXXXX..",
+    "...XXXX...",
+    "....XX....",
+]
+
+
+def dibujar_lati(p, cx, cy, uw, pose=None, color=LATI):
+    """Dibuja a Lati centrado en (cx, cy). uw = ancho de un pixel. Mismas poses que dibujar_clawd."""
+    pose = pose or {}
+    x0 = cx - 9 * uw + pose.get("dx", 0)
+    y0 = cy - 5 * uw + pose.get("dy", 0)
+    p.setPen(Qt.NoPen)
+
+    def px(x, y, c, alto=1.0, desde=0.0):
+        p.setBrush(c if isinstance(c, QColor) else QColor(c))
+        p.drawRect(QRectF(x0 + x * uw - 0.3, y0 + (y + desde) * uw - 0.3, uw + 0.6, uw * alto + 0.6))
+
+    for y, fila_ in enumerate(LATI_CUERPO):
+        for i, ch in enumerate(fila_):
+            if ch == "X":
+                px(4 + i, y, color)
+    brazos = {"izq": {"abajo": [(3, 4), (2, 5)], "arriba": [(3, 2), (2, 1), (2, 0)]},
+              "der": {"abajo": [(14, 4), (15, 5)], "arriba": [(14, 2), (15, 1), (15, 0)]}}
+    for lado in ("izq", "der"):
+        for x, y in brazos[lado][pose.get(f"brazo_{lado}", "abajo")]:
+            px(x, y, color)
+    piernas = pose.get("piernas", "quietas")
+    for i, x in enumerate((7, 10)):
+        if piernas == "recogidas":
+            px(x, 7, color, alto=1.2)
+        elif piernas in ("A", "B") and (i % 2 == (0 if piernas == "A" else 1)):
+            px(x, 7, color, alto=1.8)  # pierna levantada
+        else:
+            px(x, 7, color, alto=3.0)
+    if isinstance(color, QColor) and color.alpha() < 255:
+        return  # en la sombra, sin ojos
+    m = pose.get("mirar", 0)
+    for x in (6 + m, 11 + m):  # ojos de 1 x 2
+        if pose.get("ojos", "abiertos") == "cerrados":
+            px(x, 2, LATI_OJO, alto=0.45, desde=1.2)
+        else:
+            px(x, 2, LATI_OJO, alto=2.0)
+
+
+PERSONAJE_DEF = "lati"
+
+
+def personaje(cfg):
+    return cfg.get("personaje", PERSONAJE_DEF)
+
+
+def nombre_personaje(cfg, objeto=False):
+    """Cómo nombrarlo en una frase: sujeto ("Lati toma el color…") u objeto ("Tocá a Lati…")."""
+    k = personaje(cfg)
+    if k == "corazon":
+        return elegir("el corazón", "the heart") if objeto else elegir("El corazón", "The heart")
+    nombre = "Clawd" if k == "claude" else "Lati"
+    return elegir("a " + nombre, nombre) if objeto else nombre
+
+
 # ------------------------------------------------------------------ la columna de puntos
 # Tamaños: "normal" (por defecto) y "compacto". Se eligen en el panel → Ajustes.
 TAMANOS = {
@@ -1006,7 +1078,7 @@ class Columna(QWidget):
     def animando(self):
         if self.accion is not None or getattr(self.ctrl, "escucha", ""):
             return True
-        if self.ctrl.cfg.get("personaje", "claude") != "claude" and self.ctrl.dia.activas():
+        if personaje(self.ctrl.cfg) == "corazon" and self.ctrl.dia.activas():
             return True  # el corazón late
         e = getattr(self.ctrl, "enfoque_estado", None)
         # nivel es None mientras no hay datos suficientes (ej. al volver de un rato ausente)
@@ -1317,10 +1389,11 @@ class Columna(QWidget):
         n = len(self.ctrl.dia.activas())
         enf = self.color_bicho()  # el color de Clawd = tu enfoque (una sola cosa)
         escucha = getattr(self.ctrl, "escucha", "")
-        personaje = self.ctrl.cfg.get("personaje", "claude") == "claude"
+        pers = personaje(self.ctrl.cfg)
         c = QPointF(cx, cy)
         p.setPen(Qt.NoPen)
-        if personaje:  # el bichito de Claude Code, sin círculo
+        if pers in ("lati", "claude"):  # personaje pixelado, sin círculo
+            dibujo, color_base = (dibujar_clawd, CLAWD) if pers == "claude" else (dibujar_lati, LATI)
             # disco invisible (alfa 1): no se ve, pero hace que el click no "atraviese"
             # los huecos entre pixeles (en ventanas transparentes, alfa 0 = click-through)
             p.setBrush(QColor(0, 0, 0, 1))
@@ -1331,8 +1404,8 @@ class Columna(QWidget):
             if RETRO:  # sprite: sombra dura de un pixel y bordes nítidos
                 p.setRenderHint(QPainter.Antialiasing, False)
                 sp = dict(pose, dx=pose.get("dx", 0) + uw * 0.8, dy=pose.get("dy", 0) + uw * 0.8)
-                dibujar_clawd(p, cx, y, uw, sp, QColor(0, 0, 0, 110))
-            dibujar_clawd(p, cx, y, uw, pose, enf or CLAWD)
+                dibujo(p, cx, y, uw, sp, QColor(0, 0, 0, 110))
+            dibujo(p, cx, y, uw, pose, enf or QColor(color_base))
             p.setRenderHint(QPainter.Antialiasing)
             ee = getattr(self.ctrl, "enfoque_estado", None)
             if ee and ee.get("pasivo"):  # en reunión o mirando: auriculares
@@ -1664,7 +1737,7 @@ class Rotulos(QWidget):
                 l1 = tr("1 hecha · {duracion} en tareas", duracion=fmt_dur(m['union']))
             else:
                 l1 = tr("{hechas} hechas · {duracion} en tareas", hechas=hechas, duracion=fmt_dur(m['union']))
-            l2 = (tr("Mantené {tecla} y decí la tarea", tecla=tecla) if tecla else tr("Tocá a Clawd para el menú"))
+            l2 = (tr("Mantené {tecla} y decí la tarea", tecla=tecla) if tecla else tr("Tocá {a_quien} para el menú", a_quien=nombre_personaje(self.ctrl.cfg, True)))
         alto = 46
         rr = QRectF(4, cy - alto / 2, self.ANCHO - 8, alto)
         self._panel(p, rr, ROJO if esc in ("abriendo", "grabando") else None)
@@ -2023,7 +2096,7 @@ class BotonMic(QWidget):
         if on:
             self._set("procesando")
             cargando = self.voz.st == "cargando"
-            self._decir(tr("Preparando la voz (solo la primera vez tarda)…") if cargando
+            self._decir(tr("Preparando la voz: la primera vez tarda 1 o 2 minutos…") if cargando
                         else tr("Pasando a texto…"))
         else:
             self._set("listo")
@@ -3916,7 +3989,7 @@ class PanelEnfoque(Tarjeta):
         self.tam = {k: chip(n, lambda on, k=k: self._gral("tamano", k)) for k, n in
                     (("normal", tr("Normal")), ("compacto", tr("Compacta (sin números)")))}
         self.pers = {k: chip(n, lambda on, k=k: self._gral("personaje", k)) for k, n in
-                     (("claude", "Clawd"), ("corazon", tr("Corazón")))}
+                     (("lati", "Lati"), ("corazon", tr("Corazón")), ("claude", "Clawd"))}
         v.addLayout(fila(etiqueta(tr("Tamaño"), "sub"), 6, *self.tam.values(), "stretch", espacio=6))
         v.addLayout(fila(etiqueta(tr("Personaje"), "sub"), 6, *self.pers.values(), "stretch", espacio=6))
         self.estilos = {k: chip(n, lambda on, k=k: self._estilo(k)) for k, n in
@@ -4246,7 +4319,7 @@ class PanelEnfoque(Tarjeta):
         for k, b in self.tam.items():
             b.setChecked(k == cfg.get("tamano", "normal"))
         for k, b in self.pers.items():
-            b.setChecked(k == cfg.get("personaje", "claude"))
+            b.setChecked(k == personaje(cfg))
         for k, b in self.estilos.items():
             b.setChecked((k == "90s") == RETRO)
         for k, b in self.idiomas.items():
@@ -4364,6 +4437,10 @@ class PanelEnfoque(Tarjeta):
         self._seguro_borrar = False  # primer toque: pide confirmación; segundo: borra
         v.addLayout(fila(boton(tr("Abrir carpeta de datos"), self._abrir_carpeta), self.btn_borrar, "stretch"))
         v.addStretch(1)
+        acerca = etiqueta(tr("Latido {version} · <a href='{web}'>código y novedades</a>",
+                             version=VERSION, web="https://github.com/martinviretti/latido"), "sub")
+        acerca.setOpenExternalLinks(True)
+        v.addWidget(acerca)
         return w
 
     def _abrir_carpeta(self):
@@ -4527,8 +4604,9 @@ class AyudaColumna(Tarjeta):
                                    boton("×", self.close, "cerrar")))
         self.cuerpo.addWidget(LeyendaPuntos(ctrl))
         self.cuerpo.addWidget(texto_sub(tr(
-            "Clawd toma el color de tu enfoque: verde enfocado, ámbar saltando, rojo muy disperso, gris si no "
-            "estás. Con auriculares: reunión o video. Un aro ámbar en un círculo planificado: ya es su hora.")))
+            "{quien} toma el color de tu enfoque: verde enfocado, ámbar saltando, rojo muy disperso, gris si no "
+            "estás. Con auriculares: reunión o video. Un aro ámbar en un círculo planificado: ya es su hora.",
+            quien=nombre_personaje(ctrl.cfg))))
         self.cuerpo.addWidget(texto_sub(tr(
             "Pasá el mouse por la columna para ver nombres y botones. Mantené <b>{tecla}</b> para hablarle.",
             tecla=tecla)))
@@ -5344,8 +5422,9 @@ class Control:
             "<b>Hola, soy Latido</b><br>Te ayudo a llevar tus tareas del día y a ver en qué se te va el tiempo."
             "<br><br><b>1.</b> Mantené <b>{tecla}</b> y decí, por ejemplo: <i>“revisar mails 20 minutos”</i>."
             "<br><b>2.</b> Cada círculo de la columna es una tarea: pasá el mouse para ver nombres y botones."
-            "<br><b>3.</b> Tocá a Clawd para el menú y el panel con tu día.", tecla=tecla),
-            CLAWD, "listo", segundos=0, ancho=380,
+            "<br><b>3.</b> Tocá {a_quien} para el menú y el panel con tu día.", tecla=tecla,
+            a_quien=nombre_personaje(self.cfg, True)),
+            LATI, "listo", segundos=0, ancho=380,
             boton_extra=[(tr("Escribir una tarea"), lambda: self.dialogo_nueva(False)),
                          (tr("Cómo leer la columna"), self.mostrar_ayuda)])
         self.burbuja.al_cerrar = self._intro_vista
@@ -5373,9 +5452,10 @@ class Control:
             "• Cada círculo es una tarea. El número es <b>cuánto le queda</b> (con + si te pasaste).<br>"
             "• Borde punteado: planificada · anillo que se vacía: en curso · ❚❚: en pausa · "
             "rojo: te pasaste · aro ámbar: ya es su hora.<br>"
-            "• Clawd toma el color de tu enfoque: verde enfocado, ámbar saltando, rojo muy disperso, "
+            "• {quien} toma el color de tu enfoque: verde enfocado, ámbar saltando, rojo muy disperso, "
             "gris si no estás. Con auriculares: reunión o video.<br>"
-            "• Pasá el mouse por la columna para ver nombres y botones. Mantené {tecla} para hablarle.", tecla=tecla),
+            "• Pasá el mouse por la columna para ver nombres y botones. Mantené {tecla} para hablarle.", tecla=tecla,
+            quien=nombre_personaje(self.cfg)),
             AZUL, "listo", segundos=40, ancho=380)
 
     def mover_a(self, pantalla):
@@ -5392,10 +5472,10 @@ class Control:
         self.columna.relayout()
 
     def _alternar_personaje(self):
-        clawd = self.cfg.get("personaje", "claude") == "claude"
-        self.cfg["personaje"] = "corazon" if clawd else "claude"
+        pixelado = personaje(self.cfg) != "corazon"
+        self.cfg["personaje"] = "corazon" if pixelado else PERSONAJE_DEF
         guardar_cfg(self.cfg)
-        if not clawd:
+        if not pixelado:
             self.columna.animar("festejo")
         self.columna.update()
 
@@ -5473,7 +5553,7 @@ class Control:
 
 
 def crear_icono():
-    marca = BASE / "icono.v3"  # v3: solo el bichito de Claude Code, fondo transparente
+    marca = BASE / "icono.v4"  # v4: Lati, fondo transparente
     if R.CONGELADO or (ICONO.exists() and marca.exists()):
         return
     try:
@@ -5482,7 +5562,7 @@ def crear_icono():
         p = QPainter(px)
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.Antialiasing, False)  # pixeles nítidos
-        dibujar_clawd(p, 128, 128, 13)
+        dibujar_lati(p, 128, 132, 13.5)
         p.end()
         px.save(str(ICONO), "ICO")
         marca.write_text("ok")

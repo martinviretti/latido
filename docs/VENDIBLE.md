@@ -26,7 +26,7 @@ Cada punto tiene un criterio que se puede medir. Un punto está hecho cuando el 
 | 5 | Primer arranque | Una persona nueva llega a su primera tarea corriendo en menos de 1 minuto, guiada por la bienvenida | pendiente |
 | 6 | Robustez | 0 `ERROR` en el log durante la sesión de prueba automática. Pruebas nuevas para datos corruptos, disco lleno y sin micrófono | pendiente |
 | 7 | Rendimiento | App en reposo: menos de 120 MB y menos de 1 % de CPU. Motor de voz: se descarga solo tras 10 min sin usarlo | pendiente |
-| 8 | Marca | Ícono y nombre propios (sin personajes de terceros). Versión visible en Ajustes | pendiente |
+| 8 | Marca | Ícono y nombre propios (sin personajes de terceros). Versión visible en Ajustes | **hecho**: Lati (personaje e ícono propios) por defecto; versión en Privacidad. Clawd sigue como opción hasta decidir si se saca |
 | 9 | Legal | Licencia, política de privacidad y avisos de terceros (Qt, Whisper, OpenVINO) incluidos en el instalador | pendiente: ver `PREGUNTAS.md` |
 | 10 | Docs | README, documentación, recorrido y diseño al día con todo lo anterior | pendiente |
 
@@ -34,6 +34,7 @@ Cada punto tiene un criterio que se puede medir. Un punto está hecho cuando el 
 
 (una línea por iteración, la más nueva arriba)
 
+- 26/12: criterio 8. Lati, un corazoncito pixelado, reemplaza a Clawd como personaje por defecto y como ícono, con las mismas poses y animaciones. La versión se ve en Privacidad. La primera carga de la voz avisa que tarda 1 o 2 minutos.
 - 26/12: criterio 4. Español e inglés: `idioma.py` + `idiomas/en.json`, comandos de voz en inglés (`voz_en.py`), selector en Ajustes. Los ejemplos de la interfaz pasan a ser genéricos.
 - 26/12: criterio 2. `Latido.exe` con PyInstaller (896 MB). El motor de voz es el mismo exe con `--servidor`. Arreglado: con silencio total Whisper inventaba "y". La receta del instalador ya está lista; falta Inno Setup en la PC. La primera carga de la voz tarda ~90 s (compila el caché), y eso hay que explicarlo en el primer arranque (criterio 5).
 - 26/12: criterio 1. `rutas.py` separa los archivos del programa de los tuyos. El motor de voz y el reinicio ahora funcionan también desde un `Latido.exe`.

@@ -2095,8 +2095,9 @@ class BotonMic(QWidget):
             return
         if on:
             self._set("procesando")
-            cargando = self.voz.st == "cargando"
-            self._decir(tr("Preparando la voz: la primera vez tarda 1 o 2 minutos…") if cargando
+            st = self.voz.st
+            self._decir(tr("Preparando la voz: la primera vez tarda 1 o 2 minutos…") if st == "cargando"
+                        else tr("Despertando la voz…") if st in ("dormida", "despertando")
                         else tr("Pasando a texto…"))
         else:
             self._set("listo")
@@ -4629,6 +4630,8 @@ class Control:
         self.voz = self.planificador = None
         if VOZ is not None:
             self.voz = VOZ.Voz()
+            dormir = self.cfg.get("voz_dormir_min", 30)
+            self.voz.DORMIR = 60 * dormir if isinstance(dormir, (int, float)) and dormir > 0 else float("inf")
             self.planificador = VOZ.Planificador()
             self.planificador.cfg_ia = self.cfg.get("ia")
             QTimer.singleShot(2500, self.voz.iniciar)  # el modelo carga en segundo plano

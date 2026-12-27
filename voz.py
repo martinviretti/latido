@@ -81,30 +81,68 @@ class Voz(QObject):
     # --- motor de voz: corre en un PROCESO APARTE (voz.py --servidor).
     # OpenVINO no suelta el intérprete mientras carga/transcribe; en el mismo
     # proceso congelaba la interfaz decenas de segundos y la ventana desaparecía.
+    # Ocupa ~0,9 a 1,4 GB: si no lo usás por DORMIR segundos se cierra ("dormida") y vuelve a cargar
+    # apenas apretás para hablar, mientras todavía estás hablando (medido: 5,5 a 17 s con el caché
+    # armado). Por eso 30 min: quien la usa seguido no lo nota. Config: "voz_dormir_min" (0 = nunca).
+    DORMIR = 1800
+    REVISAR = 20  # cada cuánto se fija si ya puede dormir
+
     def iniciar(self):
         if not self._iniciado:
             self._iniciado = True
             self._pend = {}
             self._n = 0
+            self._proc = None
+            self._uso = time.monotonic()
             threading.Thread(target=self._trabajador, daemon=True).start()
+
+    def _lanzar(self, despertando=False):
+        padre = ["--servidor", "--padre", str(os.getpid())]
+        cmd = R.comando_propio(*padre) if R.CONGELADO else [sys.executable, str(BASE / "voz.py"), *padre]
+        try:
+            proc = subprocess.Popen(cmd, cwd=str(R.USUARIO), stdin=subprocess.PIPE,
+                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                    creationflags=SIN_VENTANA | PRIORIDAD_BAJA)
+        except Exception as e:
+            motivo = tr("no pude arrancar el motor de voz: {error}", error=e)
+            if despertando:
+                self._falla_al_despertar(motivo)
+            else:
+                self._error(motivo)
+            return False
+        self._proc = proc
+        threading.Thread(target=self._lector, args=(proc,), daemon=True).start()
+        return True
 
     def _trabajador(self):
         try:  # precargar la librería de audio: así F9 no espera 1 s extra la primera vez
             __import__("sounddevice")
         except Exception:
             pass
-        padre = ["--servidor", "--padre", str(os.getpid())]
-        cmd = R.comando_propio(*padre) if R.CONGELADO else [sys.executable, str(BASE / "voz.py"), *padre]
-        try:
-            self._proc = subprocess.Popen(cmd, cwd=str(R.USUARIO), stdin=subprocess.PIPE,
-                                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                                          creationflags=SIN_VENTANA | PRIORIDAD_BAJA)
-        except Exception as e:
-            self._error(tr("no pude arrancar el motor de voz: {error}", error=e))
+        if not self._lanzar():
             return
-        threading.Thread(target=self._lector, daemon=True).start()
         while True:
-            audio, destino, pista = self._cola.get()
+            try:
+                item = self._cola.get(timeout=self.REVISAR)
+            except queue.Empty:
+                self._quizas_dormir()
+                continue
+            if self.st == "error":
+                if item is not None:
+                    self.fallo.emit(item[1], tr("La voz no está disponible: {motivo}", motivo=self.motivo))
+                    self.procesando.emit(item[1], False)
+                continue
+            if self._proc is None:  # estaba dormida: despertarla
+                self.st, self._uso = "despertando", time.monotonic()
+                if not self._lanzar(despertando=True):
+                    if item is not None:  # el audio que esperaba: que no quede "procesando" para siempre
+                        self.fallo.emit(item[1], tr("La voz no está disponible: {motivo}", motivo=self.motivo))
+                        self.procesando.emit(item[1], False)
+                    continue
+            if item is None:  # solo despertar (apretaste para hablar)
+                continue
+            audio, destino, pista = item
+            self._uso = time.monotonic()
             self._n += 1
             self._pend[self._n] = destino
             cab = json.dumps({"id": self._n, "n": int(audio.size), "pista": pista}) + "\n"
@@ -113,13 +151,26 @@ class Voz(QObject):
                 self._proc.stdin.write(audio.astype(np.float32).tobytes())
                 self._proc.stdin.flush()
             except Exception:
-                self._pend.pop(self._n, None)
-                self.fallo.emit(destino, tr("El motor de voz se cerró. Reiniciá Latido."))
-                self.procesando.emit(destino, False)
+                # si el lector ya avisó (el motor mandó su error y se cerró), no se repite el aviso
+                if self._pend.pop(self._n, None) is not None:
+                    self.fallo.emit(destino, tr("El motor de voz se cerró. Reiniciá Latido."))
+                    self.procesando.emit(destino, False)
 
-    def _lector(self):
+    def _quizas_dormir(self):
+        """Cierra el motor si hace rato que no se usa y no hay nada en curso."""
+        proc = self._proc
+        if (proc is None or self.st != "listo" or self._pend or self.ocupado()
+                or time.monotonic() - self._uso < self.DORMIR):
+            return
+        self._proc, self.st = None, "dormida"
         try:
-            for linea in self._proc.stdout:
+            proc.kill()
+        except Exception:
+            pass
+
+    def _lector(self, proc):
+        try:
+            for linea in proc.stdout:
                 try:
                     d = json.loads(linea)
                 except ValueError:
@@ -129,21 +180,36 @@ class Voz(QObject):
                     self.st, self.dispositivo = "listo", d.get("dev")
                     self.estado.emit("listo")
                 elif ev == "error":
-                    self._error(d.get("msg", "error"))
+                    if self.st == "despertando" and proc is self._proc:
+                        self._falla_al_despertar(d.get("msg", "error"))  # se reintenta la próxima vez
+                    else:
+                        self._error(d.get("msg", "error"))
                 elif ev in ("texto", "fallo"):
+                    self._uso = time.monotonic()
                     destino = self._pend.pop(d.get("id"), None)
                     txt = d.get("txt", "")
                     if ev == "texto" and txt:
                         self.texto.emit(destino, txt)
                     elif ev == "texto":
-                        self.fallo.emit(destino, "No entendí nada, probá de nuevo.")
+                        self.fallo.emit(destino, tr("No entendí nada, probá de nuevo."))
                     else:
-                        self.fallo.emit(destino, f"Falló el reconocimiento: {d.get('msg', '')}")
+                        self.fallo.emit(destino, tr("Falló el reconocimiento: {motivo}", motivo=d.get("msg", "")))
                     self.procesando.emit(destino, False)
         except Exception:
             pass
+        if proc is not self._proc:
+            return  # lo cerramos a propósito (se durmió)
         if self.st != "error":
             self._error(tr("el motor de voz se cerró"))
+
+    def _falla_al_despertar(self, motivo):
+        """No pudo volver a cargar (p. ej. poca memoria): avisa y queda dormida, así el próximo
+        intento reintenta. Si fuera un error definitivo, la voz quedaría muerta hasta reiniciar."""
+        pend, self._pend = self._pend, {}
+        self._proc, self.st, self.motivo = None, "dormida", motivo
+        for _id, destino in pend.items():
+            self.fallo.emit(destino, tr("La voz no está disponible: {motivo}", motivo=motivo))
+            self.procesando.emit(destino, False)
 
     def _error(self, motivo):
         self.st, self.motivo = "error", motivo
@@ -174,6 +240,9 @@ class Voz(QObject):
             return
         if self.ocupado():
             self.cancelar()
+        self._uso = time.monotonic()
+        if self._iniciado and self._proc is None and self.st == "dormida":
+            self._cola.put(None)  # que vaya cargando mientras hablás
         with self._lock:
             self._gen_mic += 1
             gen = self._gen_mic

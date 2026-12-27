@@ -93,6 +93,7 @@ Corre Latido offscreen con datos de ejemplo en una carpeta temporal, sin tocar t
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_idioma.py
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_ajuste_idioma.py
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_pantallas_en.py
+& "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_voz_dormir.py
 node pruebas\test_ext.js extension_navegador\background.js
 ```
 

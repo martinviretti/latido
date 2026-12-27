@@ -300,7 +300,7 @@ sequenceDiagram
 #11-14 | Se interpreta el comando, se aplica a las tareas del día y te avisa con Deshacer.
 -->
 
-El motor de voz corre en **otro proceso** (`voz.py --servidor`, prioridad baja) para que Whisper no trabe la interfaz. Se habla con él por stdin/stdout, y vigila al proceso padre para cerrarse si Latido muere.
+El motor de voz corre en **otro proceso** (`voz.py --servidor`, prioridad baja) para que Whisper no trabe la interfaz. Se habla con él por stdin/stdout, y vigila al proceso padre para cerrarse si Latido muere. Si no se usa por 30 minutos se cierra ("dormida", libera ~1 GB) y `empezar()` lo vuelve a lanzar apenas apretás para hablar, así carga mientras hablás (medido: 5,5 a 17 s).
 
 ## 2.5 Flujo: planificar con cualquier IA
 
@@ -410,6 +410,7 @@ Escritura atómica (`.tmp` y después replace); un archivo dañado se aparta con
 | `pruebas/test_idioma.py` | Que cada `tr()` tenga su inglés con los mismos campos |
 | `pruebas/test_ajuste_idioma.py` | El selector de Ajustes: guarda y reinicia solo si cambia el idioma |
 | `pruebas/test_pantallas_en.py` | Recorre todas las pantallas en inglés y falla si queda un texto en español |
+| `pruebas/test_voz_dormir.py` | Con el modelo real: se duerme sin uso, libera la memoria, despierta al hablar y transcribe |
 | `pruebas/test_ext.js` | Lógica de la extensión con node (categorías, envío, incógnito) |
 | `herramientas/recorrido/` | Saca capturas offscreen con datos de ejemplo y arma `docs/recorrido.html` |
 | `herramientas/empaquetar/` | `latido.spec` (PyInstaller, modo carpeta, modelo adentro), `probar_exe.py` (humo sin Python en el PATH), `latido.iss` (instalador por usuario) y `empaquetar.ps1`, que hace los tres pasos |

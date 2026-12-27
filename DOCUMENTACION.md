@@ -52,6 +52,8 @@ Es lo que ves siempre, abajo a la derecha. **Cada círculo es una tarea.** Abajo
 
 La voz se transcribe **en tu PC** con Whisper, usando la NPU de la notebook si hay, y si no la GPU o la CPU. El audio nunca sale de la máquina. El motor de voz corre en un **proceso aparte** (`voz.py --servidor`, o `Latido.exe --servidor` si está instalado, con prioridad baja), así la transcripción no traba la columna.
 
+El motor ocupa entre 0,9 y 1,4 GB de memoria. Si no le hablás por **30 minutos**, se duerme y libera esa memoria. Cuando volvés a apretar para hablar, se despierta mientras hablás: la primera frase puede tardar unos segundos más ("Despertando la voz…"). Se cambia con `voz_dormir_min` en `config.json` (0 = nunca se duerme).
+
 **Qué le podés decir** (se interpreta localmente, al instante). En inglés entiende lo mismo: "check emails 20 minutes", "standup at nine thirty", "start the report", "pause everything", "I finished the report", "what's left", "plan my day". La gramática en inglés está en `voz_en.py`.
 
 | Decís… | Hace… |
@@ -293,7 +295,7 @@ La extensión del navegador habla con Latido por `127.0.0.1:47615`, solo dentro 
 | `extension_navegador\` | La extensión opcional para Edge/Chrome. |
 | `docs\` | El recorrido interactivo (`recorrido.html`), el resumen de diseño (`resumen_diseno.md`) y su versión para recorrer (`diseno.html`, que usa `vendor\mermaid.min.js`). |
 | `herramientas\` | Generador del recorrido (`recorrido\`), empaquetado (`empaquetar\`: `Latido.exe`, su prueba y el instalador) y `reiniciar_latido.ps1`. |
-| `pruebas\` | Pruebas (`test_nav.py`, `test_ia.py`, `test_actividad.py`, `test_rutas.py`, `test_motor_voz.py`, `test_comandos.py`, `test_idioma.py`, `test_ajuste_idioma.py`, `test_pantallas_en.py`, `test_ext.js`). |
+| `pruebas\` | Pruebas (`test_nav.py`, `test_ia.py`, `test_actividad.py`, `test_rutas.py`, `test_motor_voz.py`, `test_comandos.py`, `test_idioma.py`, `test_ajuste_idioma.py`, `test_pantallas_en.py`, `test_voz_dormir.py`, `test_ext.js`). |
 | `requirements.txt` | Paquetes de Python que necesita. |
 | `modelos\`, `sonidos\` | Modelo de voz (y el caché que arma OpenVINO) y sonidos. Se generan o se bajan en tu PC, no se suben. |
 

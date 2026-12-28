@@ -380,7 +380,7 @@ Las rutas salen de `rutas.py`. Instalado, todo va a `%LOCALAPPDATA%\Latido` y la
 | `historial/AAAA-MM-DD.md`, `historial.md`, `enfoque-AAAA-MM-DD.md` | Día en markdown, índice, informe semanal | `Latido.pyw` |
 | `latido.log` | Registro técnico | `registro()` |
 
-Escritura atómica (`.tmp` y después replace); un archivo dañado se aparta con `.danado-…`. El enfoque se borra a las 12 semanas. Todo esto está en `.gitignore`.
+Escritura atómica (`.tmp` y después replace); un archivo dañado se aparta con `.danado-…`. Al leer, `sanear_tarea`, `sanear_cfg` y `meta_valida` descartan o corrigen lo que tenga una forma rara (un JSON editado a mano o de otra versión), en vez de tumbar la app. Si no se puede escribir (disco lleno, sin permiso), `escribir_seguro` no rompe: lo anota y avisa en pantalla, como mucho una vez cada 10 minutos. El enfoque se borra a las 12 semanas. Todo esto está en `.gitignore`.
 
 ## 2.8 Dependencias
 
@@ -411,6 +411,7 @@ Escritura atómica (`.tmp` y después replace); un archivo dañado se aparta con
 | `pruebas/test_ajuste_idioma.py` | El selector de Ajustes: guarda y reinicia solo si cambia el idioma |
 | `pruebas/test_pantallas_en.py` | Recorre todas las pantallas en inglés y falla si queda un texto en español |
 | `pruebas/test_voz_dormir.py` | Con el modelo real: se duerme sin uso, libera la memoria, despierta al hablar y transcribe |
+| `pruebas/test_robustez.py` | La app entera con datos rotos o con forma rara (día, config, enfoque), disco lleno y sin micrófono: arranca, se usa y no tira errores |
 | `pruebas/test_ext.js` | Lógica de la extensión con node (categorías, envío, incógnito) |
 | `herramientas/recorrido/` | Saca capturas offscreen con datos de ejemplo y arma `docs/recorrido.html` |
 | `herramientas/empaquetar/` | `latido.spec` (PyInstaller, modo carpeta, modelo adentro), `probar_exe.py` (humo sin Python en el PATH), `latido.iss` (instalador por usuario) y `empaquetar.ps1`, que hace los tres pasos |

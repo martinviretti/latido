@@ -275,6 +275,8 @@ Cada persona salta distinto entre programas. Alguien de soporte salta mucho más
 | `latido.log` | Registro técnico (errores, arranques). |
 | `sonidos\`, `cache-voz\` | Se generan solos la primera vez: los sonidos de aviso y el caché del modelo de voz. |
 
+Si un archivo está dañado, Latido no lo pisa: lo guarda aparte (`.corrupto-…`) y te avisa. Si el disco se llena, sigue andando y te avisa que lo último puede no haberse guardado.
+
 La extensión del navegador habla con Latido por `127.0.0.1:47615`, solo dentro de tu PC. Le manda únicamente `{navegador, categoría}`. En InPrivate no manda nada.
 
 ---
@@ -295,7 +297,7 @@ La extensión del navegador habla con Latido por `127.0.0.1:47615`, solo dentro 
 | `extension_navegador\` | La extensión opcional para Edge/Chrome. |
 | `docs\` | El recorrido interactivo (`recorrido.html`), el resumen de diseño (`resumen_diseno.md`) y su versión para recorrer (`diseno.html`, que usa `vendor\mermaid.min.js`). |
 | `herramientas\` | Generador del recorrido (`recorrido\`), empaquetado (`empaquetar\`: `Latido.exe`, su prueba y el instalador) y `reiniciar_latido.ps1`. |
-| `pruebas\` | Pruebas (`test_nav.py`, `test_ia.py`, `test_actividad.py`, `test_rutas.py`, `test_motor_voz.py`, `test_comandos.py`, `test_idioma.py`, `test_ajuste_idioma.py`, `test_pantallas_en.py`, `test_voz_dormir.py`, `test_ext.js`). |
+| `pruebas\` | Pruebas (`test_nav.py`, `test_ia.py`, `test_actividad.py`, `test_rutas.py`, `test_motor_voz.py`, `test_comandos.py`, `test_idioma.py`, `test_ajuste_idioma.py`, `test_pantallas_en.py`, `test_voz_dormir.py`, `test_robustez.py`, `test_ext.js`). |
 | `requirements.txt` | Paquetes de Python que necesita. |
 | `modelos\`, `sonidos\` | Modelo de voz (y el caché que arma OpenVINO) y sonidos. Se generan o se bajan en tu PC, no se suben. |
 

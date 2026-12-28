@@ -364,15 +364,69 @@ def escribir_seguro(ruta, texto):
     que está leyendo el archivo pueden trabarlo un instante."""
     ruta = Path(ruta)
     tmp = ruta.with_name(ruta.name + ".tmp")
-    tmp.write_text(texto, "utf-8")
-    for i in range(6):
+    try:
+        tmp.write_text(texto, "utf-8")
+        for i in range(6):
+            try:
+                tmp.replace(ruta)
+                return True
+            except PermissionError:
+                time.sleep(0.05 * (i + 1))
+        registro("no pude guardar", ruta.name, "(archivo trabado)")
+        return False
+    except OSError as e:  # disco lleno, sin permiso, carpeta que ya no existe…
+        registro("no pude guardar", ruta.name, "|", e)
         try:
-            tmp.replace(ruta)
-            return True
-        except PermissionError:
-            time.sleep(0.05 * (i + 1))
-    registro("no pude guardar", ruta.name, "(archivo trabado)")
-    return False
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        if AL_FALLAR_GUARDADO and ruta.suffix == ".json":  # el .md del historial se rehace solo
+            AL_FALLAR_GUARDADO(e)
+        return False
+
+
+AL_FALLAR_GUARDADO = None  # Control pone acá cómo avisarte (una vez cada tanto) que no se pudo guardar
+
+
+def _num_o(v, defecto):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else defecto
+
+
+def sanear_tarea(t, colores=PALETA):
+    """Una tarea leída de disco, con todos sus campos y tipos bien (o None si no es una tarea).
+    Así un archivo editado a mano o de otra versión no tumba la app."""
+    if not isinstance(t, dict) or not isinstance(t.get("titulo"), str) or not t["titulo"].strip():
+        return None
+    t = dict(t)
+    t["id"] = str(t.get("id") or uuid.uuid4().hex[:8])
+    t["desc"] = t["desc"] if isinstance(t.get("desc"), str) else ""
+    t["estado"] = t["estado"] if t.get("estado") in ESTADOS else "plan"
+    t["estimado"] = max(1, int(_num_o(t.get("estimado"), 30)))
+    t["progreso"] = _num_o(t.get("progreso"), 0)
+    t["color"] = t["color"] if isinstance(t.get("color"), str) and QColor(t["color"]).isValid() else colores[0]
+    segs = []
+    for sg in t.get("segs") if isinstance(t.get("segs"), list) else []:
+        if isinstance(sg, (list, tuple)) and len(sg) == 2 and _num_o(sg[0], None) is not None \
+                and (sg[1] is None or _num_o(sg[1], None) is not None):
+            segs.append([sg[0], sg[1]])
+    abiertos = [sg for sg in segs if sg[1] is None]
+    for sg in abiertos[:-1]:  # solo puede haber un tramo abierto, el último
+        sg[1] = sg[0]
+    if t["estado"] == "activa" and not abiertos:
+        t["estado"] = "pausa" if segs else "plan"
+    if t["estado"] != "activa" and abiertos:
+        abiertos[-1][1] = abiertos[-1][0]
+    t["segs"] = segs
+    t["creada"] = _num_o(t.get("creada"), time.time())
+    t["terminada"] = _num_o(t.get("terminada"), None)
+    if "hora" in t and not (isinstance(t["hora"], str) and re.fullmatch(r"\d{1,2}:\d{2}", t["hora"])):
+        t.pop("hora")
+        t.pop("dia_plan", None)
+    if "dia_plan" in t and not isinstance(t["dia_plan"], str):
+        t.pop("dia_plan")
+    if not isinstance(t.get("apps", {}), dict):
+        t.pop("apps")
+    return t
 
 
 def apartar_danado(ruta, motivo):
@@ -561,14 +615,19 @@ class Dia:
         if p.exists():
             try:
                 d = json.loads(p.read_text("utf-8"))
+                if not isinstance(d, dict):
+                    raise ValueError("no es un día de Latido")
             except Exception as e:
                 if self.solo_lectura:
                     return
                 apartar_danado(p, e)
                 self._traer_pendientes()
                 return
-            self.tareas = d.get("tareas", [])
-            self.ultimo_latido = d.get("ultimo_latido")
+            crudas = d.get("tareas") if isinstance(d.get("tareas"), list) else []
+            self.tareas = [t for t in (sanear_tarea(x) for x in crudas) if t is not None]
+            if len(self.tareas) < len(crudas):
+                registro("tareas descartadas por estar dañadas:", len(crudas) - len(self.tareas), p.name)
+            self.ultimo_latido = _num_o(d.get("ultimo_latido"), None)
             if not self.solo_lectura:
                 self._reparar_corte()
         elif not self.solo_lectura:
@@ -591,9 +650,13 @@ class Dia:
         p = self.ruta(f)
         try:
             d = json.loads(p.read_text("utf-8"))
+            if not isinstance(d, dict):
+                return
         except Exception:
             return
-        fin = min(d.get("ultimo_latido") or fin_del_dia(f), fin_del_dia(f))
+        crudas = d.get("tareas") if isinstance(d.get("tareas"), list) else []
+        d["tareas"] = [t for t in (sanear_tarea(x) for x in crudas) if t is not None]
+        fin = min(_num_o(d.get("ultimo_latido"), None) or fin_del_dia(f), fin_del_dia(f))
         cambio = False
         for t in d.get("tareas", []):
             if t["estado"] == "activa":
@@ -889,11 +952,59 @@ def leer_cfg():
             "atajos": dict(ATAJOS_DEF)}  # los atajos se pueden cambiar acá (ej. "Ctrl+Shift+F9")
     if CFG_PATH.exists():
         try:
-            base.update(json.loads(CFG_PATH.read_text("utf-8")))
+            leida = json.loads(CFG_PATH.read_text("utf-8"))
+            if not isinstance(leida, dict):
+                raise ValueError("no es una configuración de Latido")
+            base.update(sanear_cfg(leida))
         except Exception as e:
             apartar_danado(CFG_PATH, e)
     base["enfoque"] = {**ENFOQUE_DEF, **(base.get("enfoque") or {})}
+    base["atajos"] = {**ATAJOS_DEF, **base["atajos"]}
     return base
+
+
+_NUM = (int, float)
+TIPOS_CFG = {  # clave: (tipos válidos, valores válidos o None)
+    "x": (_NUM + (type(None),), None), "bottom": (_NUM + (type(None),), None), "ancho_col": (_NUM, None),
+    "encima": (bool, None), "sonido": (bool, None), "una_a_la_vez": (bool, None),
+    "preguntar_seguis": (bool, None), "intro_vista": (bool, None),
+    "atajos": (dict, None), "enfoque": (dict, None), "ia": (dict, None), "vocabulario": (list, None),
+    "personaje": (str, ("lati", "corazon", "claude")), "idioma": (str, ("auto", "es", "en")),
+    "tamano": (str, None), "estilo": (str, ("actual", "90s")), "voz_dormir_min": (_NUM + (type(None),), None),
+}
+
+
+def sanear_cfg(leida):
+    """Saca de la config lo que tenga un tipo o un valor que Latido no entiende: vuelve al de
+    fábrica en vez de romper (por ejemplo, un config.json editado a mano)."""
+    buena = {}
+    for k, v in leida.items():
+        regla = TIPOS_CFG.get(k)
+        if regla is None:
+            buena[k] = v  # clave que no valida acá (la usa otra parte, con sus propios cuidados)
+            continue
+        tipos, valores = regla
+        if isinstance(v, bool) and bool not in (tipos if isinstance(tipos, tuple) else (tipos,)):
+            ok = False  # True/False no valen como número
+        else:
+            ok = isinstance(v, tipos) and (valores is None or v in valores)
+        if k == "tamano":
+            ok = ok and v in TAMANOS
+        if ok and isinstance(v, float) and not math.isfinite(v):
+            ok = False
+        if not ok:
+            registro("config: valor ignorado", k, repr(v)[:40])
+            continue
+        if k == "vocabulario":
+            v = [w for w in v if isinstance(w, str)][:40]
+        elif k == "atajos":
+            v = {n: a for n, a in v.items() if n in ATAJOS_DEF and isinstance(a, str) and parsear_atajo(a)}
+        elif k == "enfoque":
+            v = {n: x for n, x in v.items() if n in ENFOQUE_DEF and (
+                ENFOQUE_DEF[n] is None or isinstance(x, type(ENFOQUE_DEF[n])) or
+                (isinstance(ENFOQUE_DEF[n], float) and isinstance(x, int) and not isinstance(x, bool)))}
+        buena[k] = v
+    return buena
 
 
 def guardar_cfg(cfg):
@@ -4621,6 +4732,9 @@ class Control:
     def __init__(self, app):
         self.app = app
         self.cfg = leer_cfg()
+        global AL_FALLAR_GUARDADO
+        AL_FALLAR_GUARDADO = self._no_pude_guardar
+        self._aviso_disco, self._aviso_disco_t = False, 0.0
         self.dia = Dia()
         completar_historial()
         self.tarjeta = None
@@ -5473,6 +5587,26 @@ class Control:
         guardar_cfg(self.cfg)
         self.columna.aplicar_flags()
         self.columna.relayout()
+
+    def _no_pude_guardar(self, error):
+        """Algo no se pudo escribir en disco: avisar, pero no más de una vez cada 10 minutos.
+        Si pasa al arrancar (todavía no hay dónde mostrarlo), queda para cuando la columna exista."""
+        if time.time() - self._aviso_disco_t < 600:
+            return
+        lleno = getattr(error, "errno", None) == 28
+        texto = (tr("<b>No pude guardar tus tareas</b><br>El disco está lleno. Liberá espacio: "
+                    "mientras tanto sigo andando, pero lo último puede no quedar guardado.") if lleno else
+                 tr("<b>No pude guardar tus tareas</b><br>{motivo}<br>Sigo andando, pero lo último "
+                    "puede no quedar guardado.", motivo=html.escape(str(error))))
+        if not hasattr(self, "burbujas"):  # arrancando: se muestra con los demás avisos de inicio
+            if texto not in AVISOS_INICIO:
+                AVISOS_INICIO.append(texto)
+            return
+        try:
+            self._avisar(texto, ROJO, "error", segundos=30, ancho=360)
+            self._aviso_disco, self._aviso_disco_t = True, time.time()
+        except Exception as e:
+            registro("aviso de guardado falló:", e)
 
     def _alternar_personaje(self):
         pixelado = personaje(self.cfg) != "corazon"

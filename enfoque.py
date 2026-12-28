@@ -271,6 +271,27 @@ def texto_meta(meta):
     return str(meta.get("texto", ""))
 
 
+def _fecha_ok(x):
+    try:
+        date.fromisoformat(x)
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def meta_valida(m):
+    """Una meta guardada con todo lo que necesita para evaluarse (las rotas se ignoran)."""
+    def num(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool)
+    if not isinstance(m, dict) or not num(m.get("objetivo")):
+        return False
+    if m.get("tipo") == "bloques":
+        return True
+    if m.get("tipo") == "app":
+        return isinstance(m.get("proc"), str)
+    return isinstance(m.get("hora"), int) and isinstance(m.get("dia"), int) and 0 <= m["dia"] < 7
+
+
 class Enfoque:
     def __init__(self, carpeta, normal=2.0, ventana_min=10, ignorar=(), propio_pid=None,
                  pregunta_mirando=20, pregunta_reunion=90, presencia=None, navegador=None):
@@ -305,10 +326,13 @@ class Enfoque:
         self.minutos, self.apps = dia["minutos"], dia["apps"]
         self.aprendido = self._json("aprendido.json", {})
         self.base = self._json("base.json", None)
+        if not isinstance(self.base, dict) or self.base.get("estado") not in ("midiendo", "lista", "salteada") \
+                or (self.base["estado"] == "midiendo" and not _fecha_ok(self.base.get("inicio"))):
+            self.base = None  # sin base o rota: se vuelve a medir
         if self.base is None:
             self.base = {"estado": "midiendo", "inicio": date.today().isoformat()}
             self._guardar_json("base.json", self.base)
-        self.metas = self._json("metas.json", {})
+        self.metas = {k: m for k, m in self._json("metas.json", {}).items() if meta_valida(m)}
         for k, r in self._json("rutas.json", {}).items():
             RUTAS.setdefault(k, r)
         self._podar_viejos()
@@ -638,9 +662,11 @@ class Enfoque:
 
     def _json(self, nombre, defecto):
         try:
-            return json.loads((self.carpeta / nombre).read_text("utf-8"))
+            d = json.loads((self.carpeta / nombre).read_text("utf-8"))
         except Exception:
             return defecto
+        # un archivo con otra forma (editado a mano, de otra versión) vale como si no existiera
+        return d if defecto is None or isinstance(d, type(defecto)) else defecto
 
     def _guardar_json(self, nombre, datos):
         try:
@@ -912,6 +938,7 @@ class Enfoque:
         return meta
 
     def _evaluar_meta(self, inf):
+        """La meta de la semana con su avance (None si no hay)."""
         meta = self.metas.get(inf["lunes"].isoformat())
         if not meta:
             return None

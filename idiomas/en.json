@@ -48,6 +48,8 @@
  "<b>Hechas:</b> {hechas}": "<b>Done:</b> {hechas}",
  "<b>Hola, soy Latido</b><br>Te ayudo a llevar tus tareas del día y a ver en qué se te va el tiempo.<br><br><b>1.</b> Mantené <b>{tecla}</b> y decí, por ejemplo: <i>“revisar mails 20 minutos”</i>.<br><b>2.</b> Cada círculo de la columna es una tarea: pasá el mouse para ver nombres y botones.<br><b>3.</b> Tocá {a_quien} para el menú y el panel con tu día.": "<b>Hi, I'm Latido</b><br>I help you keep track of your tasks for the day and see where your time goes.<br><br><b>1.</b> Hold <b>{tecla}</b> and say, for example: <i>“check email 20 minutes”</i>.<br><b>2.</b> Each circle in the column is a task: hover to see names and buttons.<br><b>3.</b> Click {a_quien} for the menu and the panel with your day.",
  "<b>Midiendo tu semana:</b> {horas} h de {total}<br>": "<b>Measuring your week:</b> {horas} h of {total}<br>",
+ "<b>No pude guardar tus tareas</b><br>El disco está lleno. Liberá espacio: mientras tanto sigo andando, pero lo último puede no quedar guardado.": "<b>Couldn't save your tasks</b><br>The disk is full. Free up some space: I'll keep running meanwhile, but your latest changes may not be saved.",
+ "<b>No pude guardar tus tareas</b><br>{motivo}<br>Sigo andando, pero lo último puede no quedar guardado.": "<b>Couldn't save your tasks</b><br>{motivo}<br>I'll keep running, but your latest changes may not be saved.",
  "<b>No pude leer {archivo}</b><br>Lo guardé aparte como {copia} para no perder nada.": "<b>Couldn't read {archivo}</b><br>I saved it aside as {copia} so nothing gets lost.",
  "<b>No tengo una tarea así</b>": "<b>I don't have a task like that</b>",
  "<b>Pausé 1 tarea</b>{oi}": "<b>Paused 1 task</b>{oi}",

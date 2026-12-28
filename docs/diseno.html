@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Latido: resumen de diseño</title>
-<!-- Generado por herramientas/diseno/gen_diseno.mjs a partir de docs/resumen_diseno.md (commit 822d71f). No editar a mano. -->
+<!-- Generado por herramientas/diseno/gen_diseno.mjs a partir de docs/resumen_diseno.md (commit d929a07). No editar a mano. -->
 <style>
   :root {
     --fondo: #fbfaf8; --panel: #ffffff; --txt: #1f2328; --txt2: #59636e; --borde: #d8dee4;
@@ -111,7 +111,7 @@
 </nav>
 <main>
 <h1 id="latido-resumen-de-diseno">Latido: resumen de diseño</h1>
-<p>Foto de lo que tiene Latido hoy, en dos partes: <strong>qué hace y cómo se usa</strong> (diseño funcional) y <strong>cómo está construido</strong> (diseño técnico). Sale del código, de <a href="https://github.com/martinviretti/latido/blob/822d71f/DOCUMENTACION.md" target="_blank" rel="noopener"><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/DOCUMENTACION.md" target="_blank" rel="noopener" title="Ver en el código"><code>DOCUMENTACION.md</code></a></a> y del <a href="https://github.com/martinviretti/latido/blob/822d71f/README.md" target="_blank" rel="noopener"><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/README.md" target="_blank" rel="noopener" title="Ver en el código"><code>README.md</code></a></a>. Las diferencias entre ellos están al final. Esta página es la versión para recorrer de <a href="resumen_diseno.md"><code>resumen_diseno.md</code></a>: los diagramas con pasos tienen el botón <strong>Recorrer paso a paso</strong>, y los nombres de código llevan a su línea en GitHub.</p>
+<p>Foto de lo que tiene Latido hoy, en dos partes: <strong>qué hace y cómo se usa</strong> (diseño funcional) y <strong>cómo está construido</strong> (diseño técnico). Sale del código, de <a href="https://github.com/martinviretti/latido/blob/d929a07/DOCUMENTACION.md" target="_blank" rel="noopener"><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/DOCUMENTACION.md" target="_blank" rel="noopener" title="Ver en el código"><code>DOCUMENTACION.md</code></a></a> y del <a href="https://github.com/martinviretti/latido/blob/d929a07/README.md" target="_blank" rel="noopener"><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/README.md" target="_blank" rel="noopener" title="Ver en el código"><code>README.md</code></a></a>. Las diferencias entre ellos están al final. Esta página es la versión para recorrer de <a href="resumen_diseno.md"><code>resumen_diseno.md</code></a>: los diagramas con pasos tienen el botón <strong>Recorrer paso a paso</strong>, y los nombres de código llevan a su línea en GitHub.</p>
 <blockquote>
 <p>Estado: diciembre 2026, commit <code>e25db1f</code>. Windows 10/11, Python + PySide6.</p>
 </blockquote>
@@ -304,7 +304,7 @@
 </tr>
 </tbody></table>
 </div><p>Atajos: <code>Ctrl+J</code> hablar · <code>Ctrl+Alt+N</code> nueva tarea con micrófono · <code>Ctrl+Alt+P</code> planificar.</p>
-<p>En inglés, la misma tabla sale de <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/voz_en.py" target="_blank" rel="noopener" title="Ver en el código"><code>voz_en.py</code></a>: &quot;check emails 20 minutes&quot;, &quot;standup at nine thirty&quot;, &quot;start the report&quot;, &quot;pause everything&quot;, &quot;I finished the report&quot;, &quot;what&#39;s left&quot;, &quot;plan my day&quot;. Whisper escucha en el idioma de la interfaz.</p>
+<p>En inglés, la misma tabla sale de <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/voz_en.py" target="_blank" rel="noopener" title="Ver en el código"><code>voz_en.py</code></a>: &quot;check emails 20 minutes&quot;, &quot;standup at nine thirty&quot;, &quot;start the report&quot;, &quot;pause everything&quot;, &quot;I finished the report&quot;, &quot;what&#39;s left&quot;, &quot;plan my day&quot;. Whisper escucha en el idioma de la interfaz.</p>
 <h2 id="1-6-como-decide-si-estas-usando-un-programa">1.6 Cómo decide si estás usando un programa</h2>
 <figure class="diag" data-tipo="flowchart" tabindex="-1"><div class="lienzo"><pre class="mermaid">flowchart TD
     S["Cada segundo:&lt;br/&gt;¿qué programa está adelante?"] --&gt; T{"¿Tocaste teclado o mouse&lt;br/&gt;hace menos de 15 s?"}
@@ -424,67 +424,67 @@
 </tr>
 </thead>
 <tbody><tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw" target="_blank" rel="noopener" title="Ver en el código"><code>Latido.pyw</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw" target="_blank" rel="noopener" title="Ver en el código"><code>Latido.pyw</code></a></td>
 <td>5550</td>
-<td>Toda la UI (columna, rótulos, tarjetas, panel, avisos), el <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw#L4620" target="_blank" rel="noopener" title="Ver en el código"><code>Control</code></a> central, el día (<a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw#L530" target="_blank" rel="noopener" title="Ver en el código"><code>Dia</code></a>), atajos globales, historial <code>.md</code></td>
+<td>Toda la UI (columna, rótulos, tarjetas, panel, avisos), el <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L4731" target="_blank" rel="noopener" title="Ver en el código"><code>Control</code></a> central, el día (<a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L584" target="_blank" rel="noopener" title="Ver en el código"><code>Dia</code></a>), atajos globales, historial <code>.md</code></td>
 <td>PySide6, numpy (sonidos), <code>voz</code>, <code>ia</code>, <code>enfoque</code>, <code>presencia</code>, <code>navegador</code></td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/voz.py" target="_blank" rel="noopener" title="Ver en el código"><code>voz.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/voz.py" target="_blank" rel="noopener" title="Ver en el código"><code>voz.py</code></a></td>
 <td>727</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/voz.py#L50" target="_blank" rel="noopener" title="Ver en el código"><code>Voz</code></a>: graba y manda audio al motor. <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/voz.py#L600" target="_blank" rel="noopener" title="Ver en el código"><code>Planificador</code></a>: arma el pedido, llama a <code>ia</code>, valida el JSON o cae a <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/voz.py#L425" target="_blank" rel="noopener" title="Ver en el código"><code>plan_local</code></a>. Interpreta comandos hablados</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/voz.py#L50" target="_blank" rel="noopener" title="Ver en el código"><code>Voz</code></a>: graba y manda audio al motor. <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/voz.py#L620" target="_blank" rel="noopener" title="Ver en el código"><code>Planificador</code></a>: arma el pedido, llama a <code>ia</code>, valida el JSON o cae a <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/voz.py#L445" target="_blank" rel="noopener" title="Ver en el código"><code>plan_local</code></a>. Interpreta comandos hablados</td>
 <td>numpy, sounddevice, PySide6 (señales), openvino-genai (solo el motor), <code>ia</code></td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/ia.py" target="_blank" rel="noopener" title="Ver en el código"><code>ia.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/ia.py" target="_blank" rel="noopener" title="Ver en el código"><code>ia.py</code></a></td>
 <td>390</td>
 <td>Proveedores con la misma interfaz <code>generar(sistema, mensaje) -> texto</code>. Elige el <code>claude.exe</code> más nuevo. Guarda las API keys en el Administrador de credenciales</td>
 <td>Solo biblioteca estándar (urllib, subprocess, ctypes)</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/enfoque.py" target="_blank" rel="noopener" title="Ver en el código"><code>enfoque.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/enfoque.py" target="_blank" rel="noopener" title="Ver en el código"><code>enfoque.py</code></a></td>
 <td>995</td>
 <td>Muestrea el programa de adelante cada segundo: saltos, tiempo por programa y tipo, &quot;en duda&quot;, bloques de foco, línea base, informe semanal, metas</td>
 <td>ctypes (user32/kernel32), <code>presencia</code>, <code>navegador</code> (opcional)</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/presencia.py" target="_blank" rel="noopener" title="Ver en el código"><code>presencia.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/presencia.py" target="_blank" rel="noopener" title="Ver en el código"><code>presencia.py</code></a></td>
 <td>297</td>
 <td>Sin input: decide reunión / mirando / ausente. Las señales caras se leen en un hilo cada 5 s</td>
 <td>winreg, ctypes, pycaw + comtypes, winrt (medios), psutil (CPU)</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/idioma.py" target="_blank" rel="noopener" title="Ver en el código"><code>idioma.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/idioma.py" target="_blank" rel="noopener" title="Ver en el código"><code>idioma.py</code></a></td>
 <td>62</td>
-<td><code>tr(texto, **datos)</code>: el español es la clave y el inglés sale de <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/idiomas/en.json" target="_blank" rel="noopener" title="Ver en el código"><code>idiomas/en.json</code></a>. El idioma se fija al arrancar (config <code>idioma</code>: auto/es/en). <code>elegir(es, en)</code> para listas y regex</td>
+<td><code>tr(texto, **datos)</code>: el español es la clave y el inglés sale de <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/idiomas/en.json" target="_blank" rel="noopener" title="Ver en el código"><code>idiomas/en.json</code></a>. El idioma se fija al arrancar (config <code>idioma</code>: auto/es/en). <code>elegir(es, en)</code> para listas y regex</td>
 <td><code>rutas</code></td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/voz_en.py" target="_blank" rel="noopener" title="Ver en el código"><code>voz_en.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/voz_en.py" target="_blank" rel="noopener" title="Ver en el código"><code>voz_en.py</code></a></td>
 <td>203</td>
 <td>La gramática de voz en inglés (duraciones, horas con am/pm, comandos) y el pedido al planificador en inglés</td>
 <td>Solo biblioteca estándar</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/rutas.py" target="_blank" rel="noopener" title="Ver en el código"><code>rutas.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/rutas.py" target="_blank" rel="noopener" title="Ver en el código"><code>rutas.py</code></a></td>
 <td>59</td>
 <td>Decide dónde va cada cosa: código, instalado (<code>%LOCALAPPDATA%\Latido</code>) o pruebas (<code>LATIDO_DATOS</code>). Cómo relanzar Latido o su motor de voz en otro proceso</td>
 <td>Solo biblioteca estándar</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/navegador.py" target="_blank" rel="noopener" title="Ver en el código"><code>navegador.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/navegador.py" target="_blank" rel="noopener" title="Ver en el código"><code>navegador.py</code></a></td>
 <td>114</td>
 <td>Servidor HTTP mínimo en <code>127.0.0.1:47615</code>: recibe <code>{nav, cat}</code>, lo valida y guarda la última categoría por navegador</td>
 <td>Solo biblioteca estándar (http.server)</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/extension_navegador" target="_blank" rel="noopener" title="Ver en el código"><code>extension_navegador/</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/extension_navegador" target="_blank" rel="noopener" title="Ver en el código"><code>extension_navegador/</code></a></td>
 <td>127 + 23</td>
 <td>MV3: mapea el dominio a una categoría <strong>dentro del navegador</strong> y manda solo la categoría. Opciones para dominios propios</td>
 <td>APIs <code>tabs</code>, <code>alarms</code>, <code>storage</code> del navegador</td>
 </tr>
 </tbody></table>
-</div><h2 id="2-3-ciclos-que-corren-en-control">2.3 Ciclos que corren en <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw#L4620" target="_blank" rel="noopener" title="Ver en el código"><code>Control</code></a></h2>
+</div><h2 id="2-3-ciclos-que-corren-en-control">2.3 Ciclos que corren en <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L4731" target="_blank" rel="noopener" title="Ver en el código"><code>Control</code></a></h2>
 <div class="tabla"><table>
 <thead>
 <tr>
@@ -496,37 +496,37 @@
 <tbody><tr>
 <td>40 ms</td>
 <td>Animación y repintado de la columna</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw#L1046" target="_blank" rel="noopener" title="Ver en el código"><code>Columna</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L1157" target="_blank" rel="noopener" title="Ver en el código"><code>Columna</code></a></td>
 </tr>
 <tr>
 <td>1 s</td>
 <td>Avisos: tiempo cumplido y hora de tareas</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw#L4991" target="_blank" rel="noopener" title="Ver en el código"><code>Control._avisos</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L5105" target="_blank" rel="noopener" title="Ver en el código"><code>Control._avisos</code></a></td>
 </tr>
 <tr>
 <td>1 s</td>
 <td>Muestreo del detector de enfoque</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw#L5037" target="_blank" rel="noopener" title="Ver en el código"><code>Control._medir_enfoque</code></a> → <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/enfoque.py#L331" target="_blank" rel="noopener" title="Ver en el código"><code>Enfoque.muestrear</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L5151" target="_blank" rel="noopener" title="Ver en el código"><code>Control._medir_enfoque</code></a> → <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/enfoque.py#L355" target="_blank" rel="noopener" title="Ver en el código"><code>Enfoque.muestrear</code></a></td>
 </tr>
 <tr>
 <td>1 min</td>
 <td>Guardar enfoque a disco, detectar el cambio de día y revisar si seguís con la tarea</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw#L5236" target="_blank" rel="noopener" title="Ver en el código"><code>Control._cada_minuto</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw#L5178" target="_blank" rel="noopener" title="Ver en el código"><code>_revisar_seguis</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L5350" target="_blank" rel="noopener" title="Ver en el código"><code>Control._cada_minuto</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L5292" target="_blank" rel="noopener" title="Ver en el código"><code>_revisar_seguis</code></a></td>
 </tr>
 <tr>
 <td>A los 4 s de arrancar y después cada minuto</td>
 <td>Línea base, informe semanal, metas, contexto para el planificador</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw#L5109" target="_blank" rel="noopener" title="Ver en el código"><code>Control._revisar_enfoque</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L5223" target="_blank" rel="noopener" title="Ver en el código"><code>Control._revisar_enfoque</code></a></td>
 </tr>
 <tr>
 <td>Hilo propio</td>
 <td>Atajos globales (<code>RegisterHotKey</code> + <code>GetAsyncKeyState</code> para &quot;mantener&quot;)</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw#L3088" target="_blank" rel="noopener" title="Ver en el código"><code>Atajos</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L3199" target="_blank" rel="noopener" title="Ver en el código"><code>Atajos</code></a></td>
 </tr>
 <tr>
 <td>Hilo propio, cada 5 s solo si hace falta</td>
 <td>Audio, medios, pantalla completa, CPU</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/presencia.py#L159" target="_blank" rel="noopener" title="Ver en el código"><code>presencia.Senales</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/presencia.py#L159" target="_blank" rel="noopener" title="Ver en el código"><code>presencia.Senales</code></a></td>
 </tr>
 </tbody></table>
 </div><h2 id="2-4-flujo-hablarle-a-latido">2.4 Flujo: hablarle a Latido</h2>
@@ -626,7 +626,7 @@
 
 <p>Defensas del receptor: solo escucha en <code>127.0.0.1</code>; rechaza <code>OPTIONS</code> (sin CORS) y los pedidos sin <code>X-Latido: 1</code> o con <code>Origin</code> de una web; cuerpo de 512 bytes como máximo; categorías de una lista cerrada. En incógnito la extensión no manda nada.</p>
 <h2 id="2-7-datos-en-disco">2.7 Datos en disco</h2>
-<p>Las rutas salen de <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/rutas.py" target="_blank" rel="noopener" title="Ver en el código"><code>rutas.py</code></a>. Instalado, todo va a <code>%LOCALAPPDATA%\Latido</code> y la carpeta del programa no se toca. Desde el código, junto al código. En pruebas, al padre de <code>LATIDO_DATOS</code>.</p>
+<p>Las rutas salen de <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/rutas.py" target="_blank" rel="noopener" title="Ver en el código"><code>rutas.py</code></a>. Instalado, todo va a <code>%LOCALAPPDATA%\Latido</code> y la carpeta del programa no se toca. Desde el código, junto al código. En pruebas, al padre de <code>LATIDO_DATOS</code>.</p>
 <div class="tabla"><table>
 <thead>
 <tr>
@@ -638,35 +638,35 @@
 <tbody><tr>
 <td><code>config.json</code></td>
 <td>Ajustes, atajos, vocabulario, proveedor de IA (sin keys)</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw" target="_blank" rel="noopener" title="Ver en el código"><code>Latido.pyw</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw" target="_blank" rel="noopener" title="Ver en el código"><code>Latido.pyw</code></a></td>
 </tr>
 <tr>
 <td><code>datos/AAAA-MM-DD.json</code></td>
 <td>Tareas del día con sus tramos de tiempo y los segundos por programa de cada una (<code>apps</code>)</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw#L530" target="_blank" rel="noopener" title="Ver en el código"><code>Dia</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L584" target="_blank" rel="noopener" title="Ver en el código"><code>Dia</code></a></td>
 </tr>
 <tr>
 <td><code>enfoque/AAAA-MM-DD.json</code></td>
 <td>Por minuto: saltos, activo, reunión, mirando, sin confirmar. Por programa: segundos, saltos, reunión</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/enfoque.py#L274" target="_blank" rel="noopener" title="Ver en el código"><code>Enfoque</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/enfoque.py#L295" target="_blank" rel="noopener" title="Ver en el código"><code>Enfoque</code></a></td>
 </tr>
 <tr>
 <td><code>enfoque/base.json</code>, <code>metas.json</code>, <code>aprendido.json</code>, <code>rutas.json</code></td>
 <td>Línea base, metas, respuestas aprendidas, ruta del .exe (solo para el logo)</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/enfoque.py#L274" target="_blank" rel="noopener" title="Ver en el código"><code>Enfoque</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/enfoque.py#L295" target="_blank" rel="noopener" title="Ver en el código"><code>Enfoque</code></a></td>
 </tr>
 <tr>
 <td><code>historial/AAAA-MM-DD.md</code>, <code>historial.md</code>, <code>enfoque-AAAA-MM-DD.md</code></td>
 <td>Día en markdown, índice, informe semanal</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw" target="_blank" rel="noopener" title="Ver en el código"><code>Latido.pyw</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw" target="_blank" rel="noopener" title="Ver en el código"><code>Latido.pyw</code></a></td>
 </tr>
 <tr>
 <td><code>latido.log</code></td>
 <td>Registro técnico</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/Latido.pyw#L5576" target="_blank" rel="noopener" title="Ver en el código"><code>registro()</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L5705" target="_blank" rel="noopener" title="Ver en el código"><code>registro()</code></a></td>
 </tr>
 </tbody></table>
-</div><p>Escritura atómica (<code>.tmp</code> y después replace); un archivo dañado se aparta con <code>.danado-…</code>. El enfoque se borra a las 12 semanas. Todo esto está en <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/.gitignore" target="_blank" rel="noopener" title="Ver en el código"><code>.gitignore</code></a>.</p>
+</div><p>Escritura atómica (<code>.tmp</code> y después replace); un archivo dañado se aparta con <code>.danado-…</code>. Al leer, <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L395" target="_blank" rel="noopener" title="Ver en el código"><code>sanear_tarea</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L977" target="_blank" rel="noopener" title="Ver en el código"><code>sanear_cfg</code></a> y <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/enfoque.py#L282" target="_blank" rel="noopener" title="Ver en el código"><code>meta_valida</code></a> descartan o corrigen lo que tenga una forma rara (un JSON editado a mano o de otra versión), en vez de tumbar la app. Si no se puede escribir (disco lleno, sin permiso), <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/Latido.pyw#L362" target="_blank" rel="noopener" title="Ver en el código"><code>escribir_seguro</code></a> no rompe: lo anota y avisa en pantalla, como mucho una vez cada 10 minutos. El enfoque se borra a las 12 semanas. Todo esto está en <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/.gitignore" target="_blank" rel="noopener" title="Ver en el código"><code>.gitignore</code></a>.</p>
 <h2 id="2-8-dependencias">2.8 Dependencias</h2>
 <div class="tabla"><table>
 <thead>
@@ -727,65 +727,69 @@
 </tr>
 </thead>
 <tbody><tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/pruebas/test_nav.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_nav.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/pruebas/test_nav.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_nav.py</code></a></td>
 <td>&quot;En duda&quot;, navegador por categoría, programa trabajando, receptor HTTP</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/pruebas/test_ia.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_ia.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/pruebas/test_ia.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_ia.py</code></a></td>
 <td>Proveedores con servidores falsos, credenciales, elección del <code>claude.exe</code> más nuevo</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/pruebas/test_actividad.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_actividad.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/pruebas/test_actividad.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_actividad.py</code></a></td>
 <td>Actividad por tarea (reparto entre tareas, segundos &quot;en duda&quot;), aviso &quot;¿Seguís con…?&quot;, tarjeta, línea de tiempo e historial, offscreen</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/pruebas/test_rutas.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_rutas.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/pruebas/test_rutas.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_rutas.py</code></a></td>
 <td>Dónde guarda cada cosa: código, instalado (simulado) y pruebas</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/pruebas/test_motor_voz.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_motor_voz.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/pruebas/test_motor_voz.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_motor_voz.py</code></a></td>
 <td>Motor de voz con un Whisper falso: silencio y ruido no llegan al modelo, alucinaciones conocidas se descartan</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/pruebas/test_comandos.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_comandos.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/pruebas/test_comandos.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_comandos.py</code></a></td>
 <td>Lo que entiende al hablarle, en español y en inglés (69 casos)</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/pruebas/test_idioma.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_idioma.py</code></a></td>
-<td>Que cada <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/idioma.py#L54" target="_blank" rel="noopener" title="Ver en el código"><code>tr()</code></a> tenga su inglés con los mismos campos</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/pruebas/test_idioma.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_idioma.py</code></a></td>
+<td>Que cada <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/idioma.py#L54" target="_blank" rel="noopener" title="Ver en el código"><code>tr()</code></a> tenga su inglés con los mismos campos</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/pruebas/test_ajuste_idioma.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_ajuste_idioma.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/pruebas/test_ajuste_idioma.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_ajuste_idioma.py</code></a></td>
 <td>El selector de Ajustes: guarda y reinicia solo si cambia el idioma</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/pruebas/test_pantallas_en.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_pantallas_en.py</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/pruebas/test_pantallas_en.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_pantallas_en.py</code></a></td>
 <td>Recorre todas las pantallas en inglés y falla si queda un texto en español</td>
 </tr>
 <tr>
-<td><code>pruebas/test_voz_dormir.py</code></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/pruebas/test_voz_dormir.py" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_voz_dormir.py</code></a></td>
 <td>Con el modelo real: se duerme sin uso, libera la memoria, despierta al hablar y transcribe</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/pruebas/test_ext.js" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_ext.js</code></a></td>
+<td><code>pruebas/test_robustez.py</code></td>
+<td>La app entera con datos rotos o con forma rara (día, config, enfoque), disco lleno y sin micrófono: arranca, se usa y no tira errores</td>
+</tr>
+<tr>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/pruebas/test_ext.js" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/test_ext.js</code></a></td>
 <td>Lógica de la extensión con node (categorías, envío, incógnito)</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/herramientas/recorrido" target="_blank" rel="noopener" title="Ver en el código"><code>herramientas/recorrido/</code></a></td>
-<td>Saca capturas offscreen con datos de ejemplo y arma <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/docs/recorrido.html" target="_blank" rel="noopener" title="Ver en el código"><code>docs/recorrido.html</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/herramientas/recorrido" target="_blank" rel="noopener" title="Ver en el código"><code>herramientas/recorrido/</code></a></td>
+<td>Saca capturas offscreen con datos de ejemplo y arma <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/docs/recorrido.html" target="_blank" rel="noopener" title="Ver en el código"><code>docs/recorrido.html</code></a></td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/herramientas/empaquetar" target="_blank" rel="noopener" title="Ver en el código"><code>herramientas/empaquetar/</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/herramientas/empaquetar" target="_blank" rel="noopener" title="Ver en el código"><code>herramientas/empaquetar/</code></a></td>
 <td><code>latido.spec</code> (PyInstaller, modo carpeta, modelo adentro), <code>probar_exe.py</code> (humo sin Python en el PATH), <code>latido.iss</code> (instalador por usuario) y <code>empaquetar.ps1</code>, que hace los tres pasos</td>
 </tr>
 <tr>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/herramientas/reiniciar_latido.ps1" target="_blank" rel="noopener" title="Ver en el código"><code>herramientas/reiniciar_latido.ps1</code></a></td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/herramientas/reiniciar_latido.ps1" target="_blank" rel="noopener" title="Ver en el código"><code>herramientas/reiniciar_latido.ps1</code></a></td>
 <td>Cierra Latido y su motor de voz y lo vuelve a abrir</td>
 </tr>
 </tbody></table>
 </div><hr>
 <h1 id="diferencias-entre-codigo-y-documentacion">Diferencias entre código y documentación</h1>
-<p>Al armar este resumen aparecieron 5 diferencias. <strong>Ya están corregidas</strong> en <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/DOCUMENTACION.md" target="_blank" rel="noopener" title="Ver en el código"><code>DOCUMENTACION.md</code></a> y <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/README.md" target="_blank" rel="noopener" title="Ver en el código"><code>README.md</code></a> (commit siguiente a <code>eaebc31</code>):</p>
+<p>Al armar este resumen aparecieron 5 diferencias. <strong>Ya están corregidas</strong> en <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/DOCUMENTACION.md" target="_blank" rel="noopener" title="Ver en el código"><code>DOCUMENTACION.md</code></a> y <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/README.md" target="_blank" rel="noopener" title="Ver en el código"><code>README.md</code></a> (commit siguiente a <code>eaebc31</code>):</p>
 <div class="tabla"><table>
 <thead>
 <tr>
@@ -797,19 +801,19 @@
 </thead>
 <tbody><tr>
 <td>1</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/README.md" target="_blank" rel="noopener" title="Ver en el código"><code>README.md</code></a>, Instalar</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/README.md" target="_blank" rel="noopener" title="Ver en el código"><code>README.md</code></a>, Instalar</td>
 <td>El modelo de voz &quot;pesa ~1 GB&quot;</td>
 <td><del>470 MB, más el caché de OpenVINO (</del>1,4 GB) que se arma en la PC</td>
 </tr>
 <tr>
 <td>2</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/DOCUMENTACION.md" target="_blank" rel="noopener" title="Ver en el código"><code>DOCUMENTACION.md</code></a> §5</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/DOCUMENTACION.md" target="_blank" rel="noopener" title="Ver en el código"><code>DOCUMENTACION.md</code></a> §5</td>
 <td>&quot;Nunca hay más de 3 avisos a la vez&quot;</td>
 <td>Máximo 3 de los que se cierran solos; los fijos no cuentan</td>
 </tr>
 <tr>
 <td>3</td>
-<td><a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/DOCUMENTACION.md" target="_blank" rel="noopener" title="Ver en el código"><code>DOCUMENTACION.md</code></a> §6 Ajustes</td>
+<td><a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/DOCUMENTACION.md" target="_blank" rel="noopener" title="Ver en el código"><code>DOCUMENTACION.md</code></a> §6 Ajustes</td>
 <td>Faltaba la sección Planificador</td>
 <td>Agregada: proveedor, modelo, servidor, API key y Probar conexión</td>
 </tr>
@@ -817,7 +821,7 @@
 <td>4</td>
 <td>Tablas de archivos de ambos</td>
 <td>Incompletas</td>
-<td>Agregados <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/docs" target="_blank" rel="noopener" title="Ver en el código"><code>docs/</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/herramientas" target="_blank" rel="noopener" title="Ver en el código"><code>herramientas/</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/pruebas" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/requirements.txt" target="_blank" rel="noopener" title="Ver en el código"><code>requirements.txt</code></a>, el script de reinicio y <a class="cod" href="https://github.com/martinviretti/latido/blob/822d71f/CLAUDE.md" target="_blank" rel="noopener" title="Ver en el código"><code>CLAUDE.md</code></a></td>
+<td>Agregados <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/docs" target="_blank" rel="noopener" title="Ver en el código"><code>docs/</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/herramientas" target="_blank" rel="noopener" title="Ver en el código"><code>herramientas/</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/pruebas" target="_blank" rel="noopener" title="Ver en el código"><code>pruebas/</code></a>, <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/requirements.txt" target="_blank" rel="noopener" title="Ver en el código"><code>requirements.txt</code></a>, el script de reinicio y <a class="cod" href="https://github.com/martinviretti/latido/blob/d929a07/CLAUDE.md" target="_blank" rel="noopener" title="Ver en el código"><code>CLAUDE.md</code></a></td>
 </tr>
 <tr>
 <td>5</td>
@@ -828,7 +832,7 @@
 </tbody></table>
 </div><p>En lo importante ya coincidían: atajos, tiempos (2 s, 15 s, 2 min, 20/90 min, 25 h, 12 semanas), categorías del navegador, proveedores de IA y privacidad.</p>
 
-<p class="pie">Generado el 27 de diciembre de 2026 desde <code>docs/resumen_diseno.md</code> (commit 822d71f) con <code>herramientas/diseno/gen_diseno.mjs</code>. Los diagramas se dibujan en tu navegador con Mermaid, sin internet.</p>
+<p class="pie">Generado el 27 de diciembre de 2026 desde <code>docs/resumen_diseno.md</code> (commit d929a07) con <code>herramientas/diseno/gen_diseno.mjs</code>. Los diagramas se dibujan en tu navegador con Mermaid, sin internet.</p>
 </main>
 </div>
 <script src="vendor/mermaid.min.js"></script>

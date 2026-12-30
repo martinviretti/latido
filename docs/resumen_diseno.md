@@ -412,6 +412,7 @@ Escritura atómica (`.tmp` y después replace); un archivo dañado se aparta con
 | `pruebas/test_pantallas_en.py` | Recorre todas las pantallas en inglés y falla si queda un texto en español |
 | `pruebas/test_voz_dormir.py` | Con el modelo real: se duerme sin uso, libera la memoria, despierta al hablar y transcribe |
 | `pruebas/test_robustez.py` | La app entera con datos rotos o con forma rara (día, config, enfoque), disco lleno y sin micrófono: arranca, se usa y no tira errores |
+| `pruebas/test_primer_arranque.py` | Alguien nuevo, en español y en inglés: el saludo sale solo y entra en una pantalla chica, "Escribir una tarea" lleva a la primera tarea en curso y el saludo no se repite |
 | `pruebas/test_ext.js` | Lógica de la extensión con node (categorías, envío, incógnito) |
 | `herramientas/recorrido/` | Saca capturas offscreen con datos de ejemplo y arma `docs/recorrido.html` |
 | `herramientas/empaquetar/` | `latido.spec` (PyInstaller, modo carpeta, modelo adentro), `probar_exe.py` (humo sin Python en el PATH), `latido.iss` (instalador por usuario) y `empaquetar.ps1`, que hace los tres pasos |

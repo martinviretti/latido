@@ -46,6 +46,8 @@ La versión está en `version.py`.
 
 Nunca lee el contenido de la pantalla, los títulos de las ventanas ni lo que se dice. No usa la cámara. Tus datos (`config.json`, `datos\`, `enfoque\`, `historial\`) quedan en tu PC y están en `.gitignore`.
 
+La política completa, en español e inglés, está en [docs/PRIVACIDAD.md](docs/PRIVACIDAD.md). Las licencias de las piezas de terceros (Qt, OpenVINO, el modelo Whisper y otras) están en [docs/AVISOS_TERCEROS.md](docs/AVISOS_TERCEROS.md); el ejecutable trae sus textos completos en `_internal\licencias\`.
+
 ## Estructura
 
 | Archivo | Qué es |
@@ -95,6 +97,7 @@ Corre Latido offscreen con datos de ejemplo en una carpeta temporal, sin tocar t
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_pantallas_en.py
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_voz_dormir.py
 & "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_robustez.py
+& "$env:USERPROFILE\.venvs\latido\Scripts\python.exe" pruebas\test_primer_arranque.py
 node pruebas\test_ext.js extension_navegador\background.js
 ```
 

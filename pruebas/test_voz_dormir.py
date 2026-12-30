@@ -108,6 +108,8 @@ v.texto.connect(lambda d, t: eventos.append(("texto", d, t)))
 v.fallo.connect(lambda d, m: eventos.append(("fallo", d, m)))
 v.iniciar()
 check("carga el motor", esperar(lambda: v.st == "listo", 180), v.st)
+check("el rato sin uso cuenta desde que quedó lista (una carga larga no la duerme al instante)",
+      time.monotonic() - v._uso < v.DORMIR, f"hace {time.monotonic() - v._uso:.1f} s")
 proc = v._proc
 mem = psutil.Process(proc.pid).children(recursive=True) + [psutil.Process(proc.pid)]
 mb = sum(p.memory_info().rss for p in mem) / 2**20

@@ -52,7 +52,7 @@ Es lo que ves siempre, abajo a la derecha. **Cada círculo es una tarea.** Abajo
 
 La voz se transcribe **en tu PC** con Whisper, usando la NPU de la notebook si hay, y si no la GPU o la CPU. El audio nunca sale de la máquina. El motor de voz corre en un **proceso aparte** (`voz.py --servidor`, o `Latido.exe --servidor` si está instalado, con prioridad baja), así la transcripción no traba la columna.
 
-El motor ocupa entre 0,9 y 1,4 GB de memoria. Si no le hablás por **30 minutos**, se duerme y libera esa memoria. Cuando volvés a apretar para hablar, se despierta mientras hablás: la primera frase puede tardar unos segundos más ("Despertando la voz…"). Se cambia con `voz_dormir_min` en `config.json` (0 = nunca se duerme).
+El motor ocupa entre 0,9 y 1,4 GB de memoria. Si no le hablás por **30 minutos** (contados desde que quedó lista, así una carga larga no la duerme enseguida), se duerme y libera esa memoria. Cuando volvés a apretar para hablar, se despierta mientras hablás: la primera frase puede tardar unos segundos más ("Despertando la voz…"). Se cambia con `voz_dormir_min` en `config.json` (0 = nunca se duerme).
 
 **Qué le podés decir** (se interpreta localmente, al instante). En inglés entiende lo mismo: "check emails 20 minutes", "standup at nine thirty", "start the report", "pause everything", "I finished the report", "what's left", "plan my day". La gramática en inglés está en `voz_en.py`.
 
@@ -260,7 +260,7 @@ Cada persona salta distinto entre programas. Alguien de soporte salta mucho más
 - Cuánta CPU usa el programa de adelante, para saber si está trabajando.
 - Con la extensión: solo el **tipo** de sitio, nunca la dirección.
 
-**Lo que se manda afuera:** solo lo que le contás al planificador, a la IA que elegiste. Con un modelo local, tampoco eso sale de tu PC.
+**Lo que se manda afuera:** solo cuando pedís un plan, y a la IA que elegiste: lo que le contaste, el título y los minutos de las tareas de hoy planificadas o en pausa, el plan propuesto si lo estás corrigiendo y una frase con tu mejor y tu peor franja horaria de enfoque (nunca programas ni minutos). El botón Probar de Ajustes manda un texto fijo, sin datos tuyos. Con un modelo local, nada de eso sale de tu PC.
 
 **Lo que nunca mira:** el contenido de la pantalla, los títulos de las ventanas, lo que se dice o lo que se ve. No usa la cámara.
 
@@ -278,6 +278,8 @@ Cada persona salta distinto entre programas. Alguien de soporte salta mucho más
 Si un archivo está dañado, Latido no lo pisa: lo guarda aparte (`.corrupto-…`) y te avisa. Si el disco se llena, sigue andando y te avisa que lo último puede no haberse guardado.
 
 La extensión del navegador habla con Latido por `127.0.0.1:47615`, solo dentro de tu PC. Le manda únicamente `{navegador, categoría}`. En InPrivate no manda nada.
+
+La política de privacidad para quien instala Latido está en `docs/PRIVACIDAD.md` (español e inglés). Los avisos de las piezas de terceros, en `docs/AVISOS_TERCEROS.md`. El ejecutable lleva los dos archivos y, en `_internal\licencias\`, el texto de licencia de cada dependencia.
 
 ---
 
@@ -297,7 +299,7 @@ La extensión del navegador habla con Latido por `127.0.0.1:47615`, solo dentro 
 | `extension_navegador\` | La extensión opcional para Edge/Chrome. |
 | `docs\` | El recorrido interactivo (`recorrido.html`), el resumen de diseño (`resumen_diseno.md`) y su versión para recorrer (`diseno.html`, que usa `vendor\mermaid.min.js`). |
 | `herramientas\` | Generador del recorrido (`recorrido\`), empaquetado (`empaquetar\`: `Latido.exe`, su prueba y el instalador) y `reiniciar_latido.ps1`. |
-| `pruebas\` | Pruebas (`test_nav.py`, `test_ia.py`, `test_actividad.py`, `test_rutas.py`, `test_motor_voz.py`, `test_comandos.py`, `test_idioma.py`, `test_ajuste_idioma.py`, `test_pantallas_en.py`, `test_voz_dormir.py`, `test_robustez.py`, `test_ext.js`). |
+| `pruebas\` | Pruebas (`test_nav.py`, `test_ia.py`, `test_actividad.py`, `test_rutas.py`, `test_motor_voz.py`, `test_comandos.py`, `test_idioma.py`, `test_ajuste_idioma.py`, `test_pantallas_en.py`, `test_voz_dormir.py`, `test_robustez.py`, `test_primer_arranque.py`, `test_ext.js`). |
 | `requirements.txt` | Paquetes de Python que necesita. |
 | `modelos\`, `sonidos\` | Modelo de voz (y el caché que arma OpenVINO) y sonidos. Se generan o se bajan en tu PC, no se suben. |
 

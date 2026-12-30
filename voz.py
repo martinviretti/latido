@@ -177,6 +177,7 @@ class Voz(QObject):
                     continue
                 ev = d.get("ev")
                 if ev == "listo":
+                    self._uso = time.monotonic()  # el rato sin uso cuenta desde que está lista, no desde que empezó a cargar
                     self.st, self.dispositivo = "listo", d.get("dev")
                     self.estado.emit("listo")
                 elif ev == "error":
